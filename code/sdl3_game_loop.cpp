@@ -111,17 +111,22 @@ int main(int argc, char* argv[])
 
 	// initialize Gamepad 
 
-	game_input Input[2] = {};
-	game_input* NewInput = &Input[0];
-	game_input* OldInput = &Input[1];
-	
+	// Persistent across render frames
+	game_input FrameInput = {};
+	game_input SimInput = {};
+	FrameInput.Controllers[0].IsConnected = true; // Keyboard always connected
+
 	std::chrono::steady_clock::time_point lastFpsUpdateTime = std::chrono::steady_clock::now();  // Last time metrics were displayed
 
 	while (GlobalRunning) 
 	{
 		std::chrono::steady_clock::time_point newTime = std::chrono::steady_clock::now();
+		
+		// 1. Reset transition counters while preserving EndedDown
+        	BeginFrameInput(&FrameInput);
 
-		input(OldInput, NewInput, Window, GlobalRunning);
+		//input(OldInput, NewInput, Window, GlobalRunning);
+		SDLProcessPendingMessages(&FrameInput, Window, GlobalRunning);
 
 		std::chrono::duration<float> frameTime = newTime - currentTime;
 
@@ -132,11 +137,15 @@ int main(int argc, char* argv[])
 
 		currentTime = newTime;
 
+		// 4. Transfer FrameInput -> SimInput
+		AccumulateSimInput(&SimInput, &FrameInput);
+
 		accumulator += elapsedTime;
 
 		while(accumulator >= dt)
 		{
-			GameFrame(&GameMemory, Input);
+			GameFrame(&GameMemory, &SimInput);
+			ConsumeSimTransitions(&SimInput);
 
 			t += dt;
 			accumulator -= dt;
@@ -160,16 +169,16 @@ int main(int argc, char* argv[])
 		fpsCounter++;
 
 		// Assign Old Input to New
-		game_input *Temp = NewInput;
-		NewInput = OldInput;
-		OldInput = Temp;
+		//game_input *Temp = NewInput;
+		//NewInput = OldInput;
+		//OldInput = Temp;
 
 		// 4. PERFORMANCE RUNTIME TRACKING
 		// Output metrics every 1 second
 		std::chrono::steady_clock::time_point frameEndTime = std::chrono::steady_clock::now();
 		std::chrono::duration<float> outputTime = frameEndTime - lastFpsUpdateTime;
 		if (outputTime.count() >= 1.0f) {
-			printf(" -> FPS (Render Rate): %d | TPS (Simulation Rate): %d | Total Ticks: %d\r", fpsCounter, tpsCounter, totalTicks);
+			//printf(" -> FPS (Render Rate): %d | TPS (Simulation Rate): %d | Total Ticks: %d\r", fpsCounter, tpsCounter, totalTicks);
 
 			// Reset per-second counters
 			fpsCounter = 0;

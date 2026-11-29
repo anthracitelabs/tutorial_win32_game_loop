@@ -33,8 +33,8 @@ void InitGame(game_memory* GameMemory, float dt)
 	Hero->onGround = false;
 	
 	Camera = PushStruct(&GameState->WorldArena, camera);
-	Camera->pos.x = 0.0f;
-	Camera->pos.y = 0.0f;
+	Camera->pos.x = 3.0f;
+	Camera->pos.y = 3.0f;
 	Camera->pos.z = 30.0f;
 	Camera->pre_pos.x = Camera->pos.x;
 	Camera->pre_pos.y = Camera->pos.y;
@@ -43,7 +43,11 @@ void InitGame(game_memory* GameMemory, float dt)
 	// for multiple objects
 	Enemies = PushArray(&GameState->WorldArena, MaxEnemies, enemy_entity);
 	
-	GameMemory->IsInitialized = true;	
+	GameMemory->IsInitialized = true;
+
+	ui_r = 0.3f;	
+	ui_g = 0.3f;	
+	ui_b = 0.3f;	
 }
 
 void GameFrame(game_memory* Memory, game_input* Input)
@@ -54,75 +58,93 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		
 		v2 move_dir = { 0.0f, 0.0f };
 		v2 camera_move_dir = { 0.0f, 0.0f };		
-		
+	
+		mouse_pre_pos.x = mouse_pos.x;
+		mouse_pre_pos.y = mouse_pos.y;
 		mouse_pos.x = Input->Mouse.x;
 		mouse_pos.y = Input->Mouse.y;
 		
 		for(int ControllerIndex = 0; ControllerIndex < ArrayCount(Input->Controllers); ++ControllerIndex)
 		{
 			game_controller_input *Controller = &Input->Controllers[ControllerIndex];
-			if(Controller->IsAnalog)
+			if(Controller->IsConnected)
 			{
-				// Analog movement tuning
-				// GameState->BlueOffset += (int)(4.0f*Controller->StickAverageX)
-				// GameState->ToneHz = 256 + (int)(128.0f*Controller->StickAverageY)
-			}
-			else
-			{
-				// Digital movement tuning
-				if(IsDown(Controller->MoveLeft))
+				if(Controller->IsAnalog)
 				{
-					move_dir.x = -1.0f;
+					// Analog movement tuning
+					// GameState->BlueOffset += (int)(4.0f*Controller->StickAverageX)
+					// GameState->ToneHz = 256 + (int)(128.0f*Controller->StickAverageY)
+				}
+				else
+				{
+					// Digital movement tuning
+					if(IsDown(Controller->MoveLeft))
+					{
+						move_dir.x = -1.0f;
+					}
+
+					if(IsDown(Controller->MoveRight))
+					{
+						move_dir.x = 1.0f;
+					}
+
+					/*if(IsDown(Controller->MoveUp))
+					  {
+					  move_dir.y = -1.0f;
+					  }
+
+					  if(IsDown(Controller->MoveDown))
+					  {
+					  move_dir.y = +1.0f;
+					  }*/
+
+					if(IsDown(Controller->Button_A))
+					{
+						camera_move_dir.y = 1.0f;
+					}
+					if(IsDown(Controller->Button_B))
+					{
+						camera_move_dir.y = -1.0f;
+					}
+					if(IsDown(Controller->Button_X))
+					{
+						camera_move_dir.x = -1.0f;
+					}
+					if(IsDown(Controller->Button_Y))
+					{
+						camera_move_dir.x = 1.0f;
+					}
 				}
 
-				if(IsDown(Controller->MoveRight))
+				// In your player controller / action interpretation code
+				if (WasPressed(Controller->MoveUp))
 				{
-					move_dir.x = 1.0f;
-				}
-				
-				/*if(IsDown(Controller->MoveUp))
-				{
-					move_dir.y = -1.0f;
+					ui_r = 0.3f;	
+					ui_g = 0.9f;	
+					ui_b = 0.3f;	
+					
+					if (Hero->onGround)
+					{
+						Hero->dP.y = JumpVelocity;
+					}
 				}
 
-				if(IsDown(Controller->MoveDown))
+				if (WasReleased(Controller->MoveUp))
 				{
-					move_dir.y = +1.0f;
-				}*/
-				
-				if(IsDown(Controller->Button_A))
-				{
-					camera_move_dir.y = 1.0f;
+					ui_r = 0.3f;	
+					ui_g = 0.3f;	
+					ui_b = 0.3f;	
 				}
-				if(IsDown(Controller->Button_B))
-				{
-					camera_move_dir.y = -1.0f;
-				}
-				if(IsDown(Controller->Button_X))
-				{
-					camera_move_dir.x = -1.0f;
-				}
-				if(IsDown(Controller->Button_Y))
-				{
-					camera_move_dir.x = 1.0f;
-				}
-			}
+				// Variable jump height: cut upward velocity if released early while rising
+				/*if (WasReleased(Controller->MoveDown) && (Player->dP.y > 0.0f))
+				  {
+				  Player->dP.y *= 0.5f;
+				  }*/
 
-			// In your player controller / action interpretation code
-			if (WasPressed(Controller->MoveUp))
-			{
-				Hero->JumpBufferTimer = 0.1f;
-			}
-
-			// Variable jump height: cut upward velocity if released early while rising
-			/*if (WasReleased(Controller->MoveDown) && (Player->dP.y > 0.0f))
-			{
-				Player->dP.y *= 0.5f;
-			}*/
-			
-			if(WasPressed(Controller->RightShoulder)) // fire
-			{
-				// GameState->GreenOffset += 1;
+				if(WasPressed(Controller->RightShoulder)) // fire
+				{
+					// GameState->GreenOffset += 1;
+				}
 			}
 			
 		}
@@ -130,32 +152,6 @@ void GameFrame(game_memory* Memory, game_input* Input)
 //////////////////////////
 // JUMP CODE
 //////////////////////////		
-		float Gravity = 15.0f;      // Units/sec^2 (assuming +Y is up)
-		float JumpVelocity = -10.5f;  // Initial upward burst
-
-		// Update timers
-		if (Hero->onGround)
-		{
-			Hero->CoyoteTimer = 0.08f; // Grace period after walking off a ledge
-		}
-		else
-		{
-			Hero->CoyoteTimer -= GameState->dt;
-		}
-
-		if (Hero->JumpBufferTimer > 0.0f)
-		{
-			Hero->JumpBufferTimer -= GameState->dt;
-		}
-
-		// Execute jump if buffered and recently grounded
-		if ((Hero->JumpBufferTimer > 0.0f) && (Hero->CoyoteTimer > 0.0f))
-		{
-			Hero->dP.y = JumpVelocity;
-			Hero->onGround = false;
-			Hero->JumpBufferTimer = 0.0f;
-			Hero->CoyoteTimer = 0.0f;
-		}
 
 		// Apply gravity and integrate position (equations of motion)
 		float ddP = Gravity;
@@ -183,9 +179,6 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		float dx = (move_dir.x * Hero->velocity.x * GameState->dt);
 		//float dy = (move_dir.y * Hero->velocity.y * GameState->dt);
 		
-		
-			
-		
 		if(dx > 0.0f || dy > 0.0f || dx < 0.0f || dy < 0.0f)
 		{
 			MoveEntity(Hero, dx, dy);
@@ -195,9 +188,11 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		Hero->pos.y = Hero->box.y;;
 		
 		Camera->pre_pos = Camera->pos;
-		Camera->pos.x += (camera_move_dir.x * Hero->velocity.x * GameState->dt);
-		Camera->pos.y += (camera_move_dir.y * Hero->velocity.y * GameState->dt);
-		
+		//Camera->pos.x += (camera_move_dir.x * Hero->velocity.x * GameState->dt);
+		//Camera->pos.y += (camera_move_dir.y * Hero->velocity.y * GameState->dt);
+		Camera->pos.x = Hero->pos.x;
+		Camera->pos.y = ROW_TILE_COUNT * TILE_HEIGHT - Hero->pos.y;
+ 
 		mouse_pos.x *= 800.0f;
 		mouse_pos.y *= 600.0f;
 		//SDL_Log("Mouse: x=%.1f y=%.1f", mouse_pos.x, mouse_pos.y);
@@ -205,6 +200,19 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		
 		// write_render_buffer();
 		//RenderGame(GameState);
+
+		if(Hero->onGround) 
+		{
+			Hero->r = 1.0f;
+			Hero->g = 0.0f;
+			Hero->b = 0.0f;
+		}
+		else
+		{
+			Hero->r = 1.0f;
+			Hero->g = 1.0f;
+			Hero->b = 0.0f;
+		}
 	}
 }
 
@@ -252,14 +260,19 @@ void build_render_frame(game_memory* Memory, float alpha)
 		//int roundedY = RoundReal32ToInt32(y);
 		//SDL_Log("Hero: x=%.1f y=%.1f", x, y);
 		CmdDrawRectangle* rect1 = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_RECTANGLE, CmdDrawRectangle);
-		*rect1 = { x - Hero->box.halfW, (ROW_TILE_COUNT * TILE_WIDTH) - (y + Hero->box.halfH), Hero->box.halfW * 2.0f, Hero->box.halfH * 2.0f, 1.0f, 0.2f, 0.2f, 1.0f };
+		*rect1 = { x - Hero->box.halfW, (ROW_TILE_COUNT * TILE_WIDTH) - (y + Hero->box.halfH), Hero->box.halfW * 2.0f, Hero->box.halfH * 2.0f, Hero->r, Hero->g, Hero->b, 1.0f };
 		
 		////////////////////////////////////////
 		// FINALLY UI ELEMENTS
 		////////////////////////////////////////
 		// draw mouse
+		float mouse_x = mouse_pos.x * alpha + mouse_pre_pos.x * (1.0f - alpha);
+		float mouse_y = mouse_pos.y * alpha + mouse_pre_pos.y * (1.0f - alpha);
 		CmdDrawMouse* mouse_rect = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_MOUSE, CmdDrawMouse);
-		*mouse_rect = { mouse_pos.x, mouse_pos.y, 5.0f, 5.0f, 0.2f, 0.4f, 0.2f, 1.0f };
+		*mouse_rect = { mouse_x, mouse_y, 25.0f, 25.0f, 0.7f, 0.6f, 0.2f, 1.0f };
+		
+		CmdDrawMouse* ui_rect1 = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_MOUSE, CmdDrawMouse);
+		*ui_rect1 = { 25.0f, 100.0f, 40.0f, 40.0f, ui_r, ui_g, ui_b, 1.0f };
 	}
 }
 

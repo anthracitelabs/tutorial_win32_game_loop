@@ -12,8 +12,8 @@ struct game_button_state	// CONTROLLER BUTTON STATES
 
 struct game_controller_input	// SINGLE GAME CONTROLLER
 {
-	bool IsAnalog; 
-	bool IsConnected;
+	bool IsAnalog = false; 
+	bool IsConnected = false;
 
 	// Analog Part
 	float StickAverageX;
@@ -41,8 +41,10 @@ struct game_controller_input	// SINGLE GAME CONTROLLER
 
 struct game_input	// ALL CONTROLLERS STORED IN A STRUCT
 {
-	game_controller_input Controllers[5]; // 4 game controllers and a keyboard
+	game_controller_input Controllers[2]; // 4 game controllers and a keyboard
+	
 	v2 Mouse;
+	game_button_state MouseButtons[3];
 };
 
 /*
@@ -54,6 +56,12 @@ inline bool WasPressed(game_button_state State) {
     bool Result = ((State.HalfTransitionCount > 1) ||
                      ((State.HalfTransitionCount == 1) && (State.EndedDown)));
     return Result;
+}
+
+inline void ResetButton(game_button_state* State)
+{
+	State->HalfTransitionCount = 0;
+	State->EndedDown = false;
 }
 
 /*
@@ -118,6 +126,7 @@ struct hero_entity
 	v2 pre_pos;
 	v2 velocity;
 	int Health;
+	float r, g, b;
 
     v2 dP;              // Velocity
     bool onGround;  // Set by your tilemap/collision solver
@@ -142,6 +151,12 @@ struct camera
 hero_entity *Hero;
 camera *Camera;
 v2 mouse_pos;
+v2 mouse_pre_pos;
+
+float ui_r, ui_g, ui_b;
+
+float Gravity = 50.0f;      // Units/sec^2 (assuming +Y is up)
+float JumpVelocity = -30.0f;  // Initial upward burst
 
 uint32_t MaxEnemies = 256;
 enemy_entity *Enemies;
