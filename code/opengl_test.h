@@ -5,8 +5,8 @@
 
 #include <stddef.h>
 
-#define MAX_WORLD_VERTEX_COUNT	1000
-#define MAX_UI_VERTEX_COUNT	1000
+#define MAX_WORLD_VERTEX_COUNT	10000
+#define MAX_UI_VERTEX_COUNT	10000
 
 m4x4 myMVP;
 // try giving MVP matrix to our shader program
