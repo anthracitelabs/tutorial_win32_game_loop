@@ -124,7 +124,7 @@ struct hero_entity
 	AABB box;
 	v2 pos;
 	v2 pre_pos;
-	v2 velocity;
+
 	int Health;
 	float r, g, b;
 
@@ -155,11 +155,27 @@ v2 mouse_pre_pos;
 
 float ui_r, ui_g, ui_b;
 
-float Gravity = 50.0f;      // Units/sec^2 (assuming +Y is up)
-float JumpVelocity = -30.0f;  // Initial upward burst
-
 uint32_t MaxEnemies = 256;
 enemy_entity *Enemies;
 
+struct JumpConfig {
+    float maxJumpHeight = 6.0f;       // Desired apex height in tiles/units
+    float timeToApex    = 0.32f;      // Shorter = snappier rise
+    float fallMultiplier = 5.2f;      // Higher = faster, heavier drop
+    float jumpCutMultiplier = 0.4f;   // Scales upward velocity on early release
+    float maxFallSpeed  = 25.0f;      // Terminal velocity cap
+    float coyoteTime    = 0.10f;      // Grace period after leaving a ledge (sec)
+    float jumpBufferTime = 0.10f;     // Grace period before hitting ground (sec)
+};
+
+struct PlayerPhysics {
+    float vy = 0.0f;
+    float coyoteTimer = 0.0f;
+    float jumpBufferTimer = 0.0f;
+    bool isJumping = false;
+};
+
+PlayerPhysics p;
+JumpConfig cfg;
 
 #endif
