@@ -28,8 +28,6 @@ void InitGame(game_memory* GameMemory, float dt)
 	Hero->box.halfH = 1.0;
 	Hero->pre_pos.x = Hero->pos.x;
 	Hero->pre_pos.y = Hero->pos.y;
-	Hero->velocity.x = 10.0f;
-	Hero->velocity.y = 10.0f;
 	Hero->onGround = false;
 	
 	Camera = PushStruct(&GameState->WorldArena, camera);
@@ -50,6 +48,61 @@ void InitGame(game_memory* GameMemory, float dt)
 	ui_b = 0.3f;	
 }
 
+
+
+void UpdateJump(PlayerPhysics& p, const JumpConfig& cfg,
+                  bool jumpPressed, bool jumpHeld, bool* isGrounded, float* dy, float dt) {
+    // Derive base physics from height and time-to-apex:
+    // h = 0.5 * g * t^2  =>  g = 2h / t^2
+    // v0 = g * t         =>  v0 = 2h / t
+    const float baseGravity = (2.0f * cfg.maxJumpHeight) / (cfg.timeToApex * cfg.timeToApex);
+    const float jumpVelocity = (2.0f * cfg.maxJumpHeight) / cfg.timeToApex;
+
+    // 1. Update Coyote & Buffer Timers
+    if (*isGrounded) {
+        p.coyoteTimer = cfg.coyoteTime;
+        p.isJumping = false;
+    } else {
+        p.coyoteTimer -= dt;
+    }
+
+    if (jumpPressed) {
+        p.jumpBufferTimer = cfg.jumpBufferTime;
+    } else {
+        p.jumpBufferTimer -= dt;
+    }
+
+    // 2. Execute Jump (if buffered press + valid ground/coyote state)
+    if (p.jumpBufferTimer > 0.0f && p.coyoteTimer > 0.0f) {
+        p.vy = jumpVelocity;
+        *isGrounded = false;
+        p.isJumping = true;
+        p.coyoteTimer = 0.0f;
+        p.jumpBufferTimer = 0.0f;
+    }
+
+    // 3. Variable Jump Height (Early Button Release)
+    if (!jumpHeld && p.isJumping && p.vy > 0.0f) {
+        p.vy *= cfg.jumpCutMultiplier;
+        p.isJumping = false; // Prevent applying the cut multiple times
+    }
+
+    // 4. Asymmetric Gravity (Heavier Fall)
+    float currentGravity = baseGravity;
+    if (p.vy < 0.0f) {
+        currentGravity *= cfg.fallMultiplier;
+    }
+
+    // 5. Semi-Implicit Euler Integration
+    p.vy -= currentGravity * dt;
+    if (p.vy < -cfg.maxFallSpeed) {
+        p.vy = -cfg.maxFallSpeed;
+    }
+
+    *dy = -1.0f * p.vy * dt;
+}
+
+
 void GameFrame(game_memory* Memory, game_input* Input)
 {
 	if(Memory->IsInitialized)
@@ -63,6 +116,9 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		mouse_pre_pos.y = mouse_pos.y;
 		mouse_pos.x = Input->Mouse.x;
 		mouse_pos.y = Input->Mouse.y;
+		
+		bool jumpPressed = false;
+		bool jumpHeld = false;
 		
 		for(int ControllerIndex = 0; ControllerIndex < ArrayCount(Input->Controllers); ++ControllerIndex)
 		{
@@ -122,11 +178,11 @@ void GameFrame(game_memory* Memory, game_input* Input)
 					ui_r = 0.3f;	
 					ui_g = 0.9f;	
 					ui_b = 0.3f;	
-					
-					if (Hero->onGround)
-					{
-						Hero->dP.y = JumpVelocity;
-					}
+					jumpPressed = true;
+				}
+				if (IsDown(Controller->MoveUp))
+				{
+					jumpHeld = true;
 				}
 
 				if (WasReleased(Controller->MoveUp))
@@ -135,11 +191,6 @@ void GameFrame(game_memory* Memory, game_input* Input)
 					ui_g = 0.3f;	
 					ui_b = 0.3f;	
 				}
-				// Variable jump height: cut upward velocity if released early while rising
-				/*if (WasReleased(Controller->MoveDown) && (Player->dP.y > 0.0f))
-				  {
-				  Player->dP.y *= 0.5f;
-				  }*/
 
 				if(WasPressed(Controller->RightShoulder)) // fire
 				{
@@ -152,11 +203,14 @@ void GameFrame(game_memory* Memory, game_input* Input)
 //////////////////////////
 // JUMP CODE
 //////////////////////////		
-
+/*
 		// Apply gravity and integrate position (equations of motion)
 		float ddP = Gravity;
 		float dy = 0.5f * ddP * GameState->dt * GameState->dt + Hero->dP.y * GameState->dt;
 		Hero->dP.y += ddP * GameState->dt;
+	*/
+	float dy = 0.0f;
+	UpdateJump(p, cfg, jumpPressed, jumpHeld, &Hero->onGround, &dy, GameState->dt);	
 //////////////////////////
 // JUMP CODE
 //////////////////////////	
@@ -176,7 +230,9 @@ void GameFrame(game_memory* Memory, game_input* Input)
 			}
 
 		Hero->pre_pos = Hero->pos;
-		float dx = (move_dir.x * Hero->velocity.x * GameState->dt);
+		
+		Hero->dP.x = 10.0f; // TODO: will be calculated properly with acceleration induced integration
+		float dx = (move_dir.x * Hero->dP.x * GameState->dt);
 		//float dy = (move_dir.y * Hero->velocity.y * GameState->dt);
 		
 		if(dx > 0.0f || dy > 0.0f || dx < 0.0f || dy < 0.0f)
@@ -266,10 +322,10 @@ void build_render_frame(game_memory* Memory, float alpha)
 		// FINALLY UI ELEMENTS
 		////////////////////////////////////////
 		// draw mouse
-		float mouse_x = mouse_pos.x * alpha + mouse_pre_pos.x * (1.0f - alpha);
-		float mouse_y = mouse_pos.y * alpha + mouse_pre_pos.y * (1.0f - alpha);
+		//float mouse_x = mouse_pos.x * alpha + mouse_pre_pos.x * (1.0f - alpha);
+		//float mouse_y = mouse_pos.y * alpha + mouse_pre_pos.y * (1.0f - alpha);
 		CmdDrawMouse* mouse_rect = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_MOUSE, CmdDrawMouse);
-		*mouse_rect = { mouse_x, mouse_y, 25.0f, 25.0f, 0.7f, 0.6f, 0.2f, 1.0f };
+		*mouse_rect = { mouse_pos.x, mouse_pos.y, 25.0f, 25.0f, 0.7f, 0.6f, 0.2f, 1.0f };
 		
 		CmdDrawMouse* ui_rect1 = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_MOUSE, CmdDrawMouse);
 		*ui_rect1 = { 25.0f, 100.0f, 40.0f, 40.0f, ui_r, ui_g, ui_b, 1.0f };
