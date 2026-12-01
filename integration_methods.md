@@ -126,7 +126,7 @@ function draw() {
 
 ### Position Verlet 
 
-Choose Position Verlet when solving many distance constraints iteratively (like chains or cloth), where nudging positions directly keeps constraints simple and stable.
+<b>Choose Position Verlet when solving many distance constraints iteratively (like chains or cloth), where nudging positions directly keeps constraints simple and stable.</b>
 
 Instead of storing position and velocity, Verlet integration stores current position and old position.
 
@@ -227,7 +227,7 @@ function draw() {
 
 Simplified Velocity Verlet updates position and velocity in a symmetric kick–drift–kick cycle, giving second-order accuracy and better energy stability than basic Euler integration.
 
-Choose Velocity Verlet when gameplay logic reads or modifies velocity directly—such as variable jump cutoffs, dash impulses, air drag, or sliding collision responses.
+<b>Choose Velocity Verlet when gameplay logic reads or modifies velocity directly—such as variable jump cutoffs, dash impulses, air drag, or sliding collision responses.</b>
   
 For a fixed time step dt:
 
@@ -238,7 +238,8 @@ For a fixed time step dt:
 3. Update acceleration: compute a<sub>new</sub> from current forces/state (if force is constant over the step, a<sub>new</sub> = a).
 4. Finish velocity (kick):
 >    V<sub>new</sub> = V<sub>half</sub> + 1/2 a<sub>new</sub> dt
-(Note: When acceleration is constant over dt, this reduces to x<sub>new</sub> = x + v dt + 1/2 a dt<sup>2</sup>)
+
+<i>(Note: When acceleration is constant over dt, this reduces to x<sub>new</sub> = x + v dt + 1/2 a dt<sup>2</sup>)</i>
 
 ~~~~ C
 struct Body {
