@@ -240,9 +240,7 @@ For a fixed time step dt:
 >    V<sub>new</sub> = V<sub>half</sub> + 1/2 a<sub>new</sub> dt
 
 <i>(Note: When acceleration is constant over dt, this reduces to the two equations below)</i>
-
 >      x<sub>new</sub> = x + V dt + 1/2 a dt<sup>2</sup>
-
 >      V<sub>new</sub> = V + a dt
 
 
