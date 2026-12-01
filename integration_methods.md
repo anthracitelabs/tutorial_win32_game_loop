@@ -124,7 +124,9 @@ function draw() {
 ~~~~
 
 
-### Verlet Integration
+### Position Verlet 
+
+Choose Position Verlet when solving many distance constraints iteratively (like chains or cloth), where nudging positions directly keeps constraints simple and stable.
 
 Instead of storing position and velocity, Verlet integration stores current position and old position.
 
@@ -220,3 +222,55 @@ function draw() {
   }
 }
 ~~~~
+
+### Simplified Velocity Verlet
+
+Simplified Velocity Verlet updates position and velocity in a symmetric kick–drift–kick cycle, giving second-order accuracy and better energy stability than basic Euler integration.
+
+Choose Velocity Verlet when gameplay logic reads or modifies velocity directly—such as variable jump cutoffs, dash impulses, air drag, or sliding collision responses.
+  
+For a fixed time step dt:
+
+1. Half-step velocity (kick):
+>    V<sub>half</sub> = V + 1/2 a dt
+2. Update position (drift):
+>    x<sub>new</sub> = x + V<sub>half</sub> dt
+3. Update acceleration: compute a<sub>new</sub> from current forces/state (if force is constant over the step, a<sub>new</sub> = a).
+4. Finish velocity (kick):
+>    V<sub>new</sub> = V<sub>half</sub> + 1/2 a<sub>new</sub> dt
+(Note: When acceleration is constant over dt, this reduces to x<sub>new</sub> = x + v dt + 1/2 a dt<sup>2</sup>)
+
+~~~~ C
+struct Body {
+    float x = 0.0f;
+    float y = 0.0f;
+    float vx = 0.0f;
+    float vy = 0.0f;
+    float ax = 0.0f;
+    float ay = 0.0f;
+};
+
+void compute_acceleration(Body& b) {
+    // Example: constant gravity downward (-Y or +Y depending on coordinate system)
+    b.ax = 0.0f;
+    b.ay = -980.0f;
+}
+
+void step_velocity_verlet(Body& b, float dt) {
+    // 1. Half-kick
+    float vx_half = b.vx + 0.5f * b.ax * dt;
+    float vy_half = b.vy + 0.5f * b.ay * dt;
+
+    // 2. Drift
+    b.x += vx_half * dt;
+    b.y += vy_half * dt;
+
+    // 3. Recompute acceleration at new state
+    compute_acceleration(b);
+
+    // 4. Second half-kick
+    b.vx = vx_half + 0.5f * b.ax * dt;
+    b.vy = vy_half + 0.5f * b.ay * dt;
+}
+~~~~
+
