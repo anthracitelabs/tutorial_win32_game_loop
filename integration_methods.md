@@ -4,9 +4,9 @@
 
 The system gains energy at each iteration in this method. So it is not stable.
 
-x<sub>n+1</sub> = x<sub>n</sub> + V<sub>n</sub> * $\Delta t$
+x<sub>n+1</sub> = x<sub>n</sub> + V<sub>n</sub> $\Delta t$
 
-V<sub>n+1</sub> = V<sub>n</sub> + a * $\Delta t$
+V<sub>n+1</sub> = V<sub>n</sub> + a $\Delta t$
 
 ~~~~ C
 v2 pos, vel, acc;
@@ -16,8 +16,8 @@ float mass = 2.0f;
 void update(float dt)
 {
   float acc = sum_forces / mass;
-  pos += vel * dt;
-  vel += acc * dt;
+  pos += vel dt;
+  vel += acc dt;
 }
 ~~~~
 
@@ -132,5 +132,5 @@ Verlet integration excels when there are several points connected and constraine
 
 It provides numerical stability and time reversibility.
 
-x<sub>n+1</sub> = x<sub>n</sub> + (x<sub>n</sub> - x<sub>n-1</sub>) + $\Delta t$<sup>2</sup>
+x<sub>n+1</sub> = x<sub>n</sub> + (x<sub>n</sub> - x<sub>n-1</sub>) + a $\Delta t$<sup>2</sup>
 
