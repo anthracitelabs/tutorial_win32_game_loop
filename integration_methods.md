@@ -239,9 +239,7 @@ For a fixed time step dt:
 4. Finish velocity (kick):
 >    V<sub>new</sub> = V<sub>half</sub> + 1/2 a<sub>new</sub> dt
 
-Note: When acceleration is constant over dt, this reduces to the two equations below
->      x<sub>new</sub> = x + V dt + 1/2 a dt<sup>2</sup>
->      V<sub>new</sub> = V + a dt
+Note: When acceleration is constant over dt, this reduces to x<sub>new</sub> = x + V dt + 1/2 a dt<sup>2</sup>   and   V<sub>new</sub> = V + a dt
 
 
 ~~~~ C
