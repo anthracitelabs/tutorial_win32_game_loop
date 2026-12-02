@@ -20,15 +20,43 @@ void InitGame(game_memory* GameMemory, float dt)
 	// For a single object
 	Hero = PushStruct(&GameState->WorldArena, hero_entity);
 	Hero->Health = 100;
-	Hero->pos.x = 3.0f;
-	Hero->pos.y = 3.0f;
+	Hero->pos.x = 32.0f;
+	Hero->pos.y = 37.0f;
 	Hero->box.x = Hero->pos.x;
 	Hero->box.y = Hero->pos.y;
 	Hero->box.halfW = 1.0;
 	Hero->box.halfH = 1.0;
 	Hero->pre_pos.x = Hero->pos.x;
 	Hero->pre_pos.y = Hero->pos.y;
-	Hero->onGround = false;
+	Hero->V.x = 0.0f;
+	Hero->V.y = 0.0f;
+	Hero->onGround = true;
+	
+	
+	Hero->jumpHeight = 8.0f;
+	Hero->moveSpeed = 10.0f;           // v_x
+	Hero->distanceToPeak = 8.0f;      // x_jump (horizontal distance of first half to the apex, where the jump occurs)
+    Hero->distanceFromPeak = 3.0f;    // x_fall (horizontal distance of second half where falling happens)
+    
+	// BEWARE! This causes the max height to be passed as it messes with gravity around the peak section of jump curve 
+	Hero->apexThreshold = 1.0f;
+    Hero->apexGravityMultiplier = 0.1f;
+	
+    Hero->timeToPeak =  Hero->distanceToPeak / Hero->moveSpeed;
+    Hero->timeToFall =  Hero->distanceFromPeak / Hero->moveSpeed;
+    Hero->maxFallSpeed = 15.0f;     
+	// Derived directly from time metrics (+Y is DOWN)
+	Hero->initialJumpVelocity = (-2.0f * Hero->jumpHeight) / Hero->timeToPeak;
+	Hero->ascentGravity       = ( 2.0f * Hero->jumpHeight) / (Hero->timeToPeak * Hero->timeToPeak);
+	Hero->descentGravity      = ( 2.0f * Hero->jumpHeight) / (Hero->timeToFall * Hero->timeToFall);
+	// Steeper positive gravity when button is released early
+	Hero->earlyReleaseGravity = Hero->ascentGravity * 2.5f;
+	
+	Hero->coyoteTimer = 0.0f;
+	Hero->coyoteTimerDuration = 0.1f;
+	Hero->jumpBufferTimer = 0.1f;
+	Hero->jumpBufferTimerDuration = 0.0f;
+	
 	
 	Camera = PushStruct(&GameState->WorldArena, camera);
 	Camera->pos.x = 3.0f;
@@ -46,62 +74,14 @@ void InitGame(game_memory* GameMemory, float dt)
 	ui_r = 0.3f;	
 	ui_g = 0.3f;	
 	ui_b = 0.3f;	
+	
+	trail_count = 0;
+	for(size_t i = 0; i < MAX_TRAIL; i++)
+	{
+		trail[i].x = 0.0f;
+		trail[i].y = 0.0f;
+	}
 }
-
-
-
-void UpdateJump(PlayerPhysics& p, const JumpConfig& cfg,
-                  bool jumpPressed, bool jumpHeld, bool* isGrounded, float* dy, float dt) {
-    // Derive base physics from height and time-to-apex:
-    // h = 0.5 * g * t^2  =>  g = 2h / t^2
-    // v0 = g * t         =>  v0 = 2h / t
-    const float baseGravity = (2.0f * cfg.maxJumpHeight) / (cfg.timeToApex * cfg.timeToApex);
-    const float jumpVelocity = (2.0f * cfg.maxJumpHeight) / cfg.timeToApex;
-
-    // 1. Update Coyote & Buffer Timers
-    if (*isGrounded) {
-        p.coyoteTimer = cfg.coyoteTime;
-        p.isJumping = false;
-    } else {
-        p.coyoteTimer -= dt;
-    }
-
-    if (jumpPressed) {
-        p.jumpBufferTimer = cfg.jumpBufferTime;
-    } else {
-        p.jumpBufferTimer -= dt;
-    }
-
-    // 2. Execute Jump (if buffered press + valid ground/coyote state)
-    if (p.jumpBufferTimer > 0.0f && p.coyoteTimer > 0.0f) {
-        p.vy = jumpVelocity;
-        *isGrounded = false;
-        p.isJumping = true;
-        p.coyoteTimer = 0.0f;
-        p.jumpBufferTimer = 0.0f;
-    }
-
-    // 3. Variable Jump Height (Early Button Release)
-    if (!jumpHeld && p.isJumping && p.vy > 0.0f) {
-        p.vy *= cfg.jumpCutMultiplier;
-        p.isJumping = false; // Prevent applying the cut multiple times
-    }
-
-    // 4. Asymmetric Gravity (Heavier Fall)
-    float currentGravity = baseGravity;
-    if (p.vy < 0.0f) {
-        currentGravity *= cfg.fallMultiplier;
-    }
-
-    // 5. Semi-Implicit Euler Integration
-    p.vy -= currentGravity * dt;
-    if (p.vy < -cfg.maxFallSpeed) {
-        p.vy = -cfg.maxFallSpeed;
-    }
-
-    *dy = -1.0f * p.vy * dt;
-}
-
 
 void GameFrame(game_memory* Memory, game_input* Input)
 {
@@ -180,6 +160,7 @@ void GameFrame(game_memory* Memory, game_input* Input)
 					ui_b = 0.3f;	
 					jumpPressed = true;
 				}
+				
 				if (IsDown(Controller->MoveUp))
 				{
 					jumpHeld = true;
@@ -200,21 +181,6 @@ void GameFrame(game_memory* Memory, game_input* Input)
 			
 		}
 		
-//////////////////////////
-// JUMP CODE
-//////////////////////////		
-/*
-		// Apply gravity and integrate position (equations of motion)
-		float ddP = Gravity;
-		float dy = 0.5f * ddP * GameState->dt * GameState->dt + Hero->dP.y * GameState->dt;
-		Hero->dP.y += ddP * GameState->dt;
-	*/
-	float dy = 0.0f;
-	UpdateJump(p, cfg, jumpPressed, jumpHeld, &Hero->onGround, &dy, GameState->dt);	
-//////////////////////////
-// JUMP CODE
-//////////////////////////	
-		
 		float length_sq = (move_dir.x * move_dir.x) + (move_dir.y * move_dir.y);
 			if (length_sq > 1.0f) {
 				float length = sqrtf(length_sq);
@@ -231,9 +197,59 @@ void GameFrame(game_memory* Memory, game_input* Input)
 
 		Hero->pre_pos = Hero->pos;
 		
-		Hero->dP.x = 10.0f; // TODO: will be calculated properly with acceleration induced integration
-		float dx = (move_dir.x * Hero->dP.x * GameState->dt);
-		//float dy = (move_dir.y * Hero->velocity.y * GameState->dt);
+		Hero->V.x = Hero->moveSpeed; // TODO: will be calculated properly with acceleration induced integration
+		float dx = (move_dir.x * Hero->V.x * GameState->dt);
+		
+		// 1. Update Coyote Time and Jump Buffer timers
+        if (Hero->onGround) {
+            Hero->coyoteTimer = Hero->coyoteTimerDuration;
+        } else {
+            Hero->coyoteTimer = max_float(0.0f, Hero->coyoteTimer - GameState->dt);
+        }
+
+        if (jumpPressed) {
+            Hero->jumpBufferTimer = Hero->jumpBufferTimerDuration;
+        } else {
+            Hero->jumpBufferTimer = max_float(0.0f, Hero->jumpBufferTimer - GameState->dt);
+        }
+
+        // 2. Check if a buffered jump can fire (either grounded or within coyote time)
+        if (Hero->jumpBufferTimer > 0.0f && Hero->coyoteTimer > 0.0f) {
+            Hero->V.y = Hero->initialJumpVelocity; // Negative value moves player up
+			Hero->onGround = false;
+        }
+		
+		
+		
+		// 1. Determine active gravity for this tick
+        float gravity = Hero->ascentGravity;
+		
+		bool isEarlyRelease = (Hero->V.y < 0.0f && !jumpHeld);
+		
+        if (Hero->V.y > 0.0f) {
+            // Falling past the apex
+            gravity = Hero->descentGravity;
+        } else if (isEarlyRelease) {
+            // Rising, but jump button was released early
+            gravity = Hero->earlyReleaseGravity;
+        }
+		
+		// 2. Apply Apex Hang Time modifier when airborne near vy ≈ 0
+        // Skip if cutting the jump short so low hops stay snappy
+        if (!Hero->onGround && !isEarlyRelease && std::abs(Hero->V.y) < Hero->apexThreshold) {
+            gravity *= Hero->apexGravityMultiplier;
+        }
+
+        // 2. Simplified Velocity Verlet Integration
+        //x += Hero->V.x * GameState->dt;
+        float dy = Hero->V.y * GameState->dt + 0.5f * gravity * GameState->dt * GameState->dt;
+
+        Hero->V.y += gravity * GameState->dt;
+
+        // Clamp downward velocity to terminal velocity
+        if (Hero->V.y > Hero->maxFallSpeed) {
+            Hero->V.y = Hero->maxFallSpeed;
+        }
 		
 		if(dx > 0.0f || dy > 0.0f || dx < 0.0f || dy < 0.0f)
 		{
@@ -242,6 +258,14 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		
 		Hero->pos.x = Hero->box.x;
 		Hero->pos.y = Hero->box.y;;
+		
+		if(trail_count == MAX_TRAIL)
+			trail_count = 0;
+		
+		SDL_Log("x=%.1f y=%.1f vy=%.1f", Hero->pos.x, Hero->pos.y, Hero->V.x, Hero->V.y);
+		trail[trail_count].x = Hero->pos.x;
+		trail[trail_count].y = Hero->pos.y;
+		trail_count++;
 		
 		Camera->pre_pos = Camera->pos;
 		//Camera->pos.x += (camera_move_dir.x * Hero->velocity.x * GameState->dt);
@@ -317,6 +341,12 @@ void build_render_frame(game_memory* Memory, float alpha)
 		//SDL_Log("Hero: x=%.1f y=%.1f", x, y);
 		CmdDrawRectangle* rect1 = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_RECTANGLE, CmdDrawRectangle);
 		*rect1 = { x - Hero->box.halfW, (ROW_TILE_COUNT * TILE_WIDTH) - (y + Hero->box.halfH), Hero->box.halfW * 2.0f, Hero->box.halfH * 2.0f, Hero->r, Hero->g, Hero->b, 1.0f };
+		
+		for(size_t i = 0; i < trail_count; i++)
+		{
+			CmdDrawRectangle* tr = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_RECTANGLE, CmdDrawRectangle);
+			*tr = { trail[i].x - 0.05f, (ROW_TILE_COUNT * TILE_WIDTH) - (trail[i].y + 0.05f), 0.1f, 0.1f, 0.2f, 0.3f, 0.5f, 1.0f };
+		}
 		
 		////////////////////////////////////////
 		// FINALLY UI ELEMENTS
