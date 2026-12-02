@@ -103,7 +103,7 @@ void ResolveX(hero_entity* e, float dx) {
             } else {         // Moving left -> snap to tile right edge
                 e->box.x = TileRight(tx) + e->box.halfW;
             }
-            //e.vx = 0.0f;
+            e->V.x = 0.0f;
             return;
         }
     }
@@ -136,8 +136,8 @@ void ResolveY(hero_entity* e, float dy) {
             } else {         // Jumping -> bonk tile bottom
                 e->box.y = TileBottom(ty) + e->box.halfH;
             }
-            //e.vy = 0.0f;
-            //return;
+            e->V.y = 0.0f;
+            return;
         }
     }
 }
