@@ -146,6 +146,9 @@ struct hero_entity
 	float jumpBufferTimer;
 	float jumpBufferTimerDuration;
 	
+	float horizontalAcceleration;
+    float horizontalDeceleration; 
+	
 	float initialJumpVelocity;
     float ascentGravity;
     float descentGravity;
