@@ -33,13 +33,13 @@ void InitGame(game_memory* GameMemory, float dt)
 	Hero->onGround = true;
 	
 	
-	Hero->jumpHeight = 8.0f;
+	Hero->jumpHeight = 7.0f;
 	Hero->moveSpeed = 10.0f;           // v_x
-	Hero->distanceToPeak = 8.0f;      // x_jump (horizontal distance of first half to the apex, where the jump occurs)
-    Hero->distanceFromPeak = 3.0f;    // x_fall (horizontal distance of second half where falling happens)
+	Hero->distanceToPeak = 5.0f;      // x_jump (horizontal distance of first half to the apex, where the jump occurs)
+    Hero->distanceFromPeak = 5.0f;    // x_fall (horizontal distance of second half where falling happens)
     
 	// BEWARE! This causes the max height to be passed as it messes with gravity around the peak section of jump curve 
-	Hero->apexThreshold = 1.0f;
+	Hero->apexThreshold = 0.5f;
     Hero->apexGravityMultiplier = 0.1f;
 	
     Hero->timeToPeak =  Hero->distanceToPeak / Hero->moveSpeed;
@@ -53,9 +53,9 @@ void InitGame(game_memory* GameMemory, float dt)
 	Hero->earlyReleaseGravity = Hero->ascentGravity * 2.5f;
 	
 	Hero->coyoteTimer = 0.0f;
-	Hero->coyoteTimerDuration = 0.1f;
-	Hero->jumpBufferTimer = 0.1f;
-	Hero->jumpBufferTimerDuration = 0.0f;
+	Hero->coyoteTimerDuration = 0.9f;
+	Hero->jumpBufferTimer = 0.0f;
+	Hero->jumpBufferTimerDuration = 0.1f;
 	
 	
 	Camera = PushStruct(&GameState->WorldArena, camera);
@@ -197,9 +197,6 @@ void GameFrame(game_memory* Memory, game_input* Input)
 
 		Hero->pre_pos = Hero->pos;
 		
-		Hero->V.x = Hero->moveSpeed; // TODO: will be calculated properly with acceleration induced integration
-		float dx = (move_dir.x * Hero->V.x * GameState->dt);
-		
 		// 1. Update Coyote Time and Jump Buffer timers
         if (Hero->onGround) {
             Hero->coyoteTimer = Hero->coyoteTimerDuration;
@@ -217,9 +214,11 @@ void GameFrame(game_memory* Memory, game_input* Input)
         if (Hero->jumpBufferTimer > 0.0f && Hero->coyoteTimer > 0.0f) {
             Hero->V.y = Hero->initialJumpVelocity; // Negative value moves player up
 			Hero->onGround = false;
+			
+			// Consume both timers so the jump cannot re-trigger on subsequent frames
+			Hero->jumpBufferTimer = 0.0f;
+			Hero->coyoteTimer = 0.0f;
         }
-		
-		
 		
 		// 1. Determine active gravity for this tick
         float gravity = Hero->ascentGravity;
@@ -240,12 +239,15 @@ void GameFrame(game_memory* Memory, game_input* Input)
             gravity *= Hero->apexGravityMultiplier;
         }
 
-        // 2. Simplified Velocity Verlet Integration
+		// 2. Simplified Velocity Verlet Integration
         //x += Hero->V.x * GameState->dt;
         float dy = Hero->V.y * GameState->dt + 0.5f * gravity * GameState->dt * GameState->dt;
-
         Hero->V.y += gravity * GameState->dt;
-
+		
+		
+		Hero->V.x = Hero->moveSpeed; // TODO: will be calculated properly with acceleration induced integration
+		float dx = (move_dir.x * Hero->V.x * GameState->dt);
+		
         // Clamp downward velocity to terminal velocity
         if (Hero->V.y > Hero->maxFallSpeed) {
             Hero->V.y = Hero->maxFallSpeed;
@@ -262,7 +264,9 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		if(trail_count == MAX_TRAIL)
 			trail_count = 0;
 		
-		SDL_Log("x=%.1f y=%.1f vy=%.1f", Hero->pos.x, Hero->pos.y, Hero->V.x, Hero->V.y);
+		//SDL_Log("initial velocity=%.1f gravity=%.1f", Hero->initialJumpVelocity, Hero->ascentGravity);
+		//float h = (Hero->initialJumpVelocity * Hero->initialJumpVelocity) / (2.0f * std::abs(Hero->ascentGravity));
+		SDL_Log("x=%.1f y=%.1f vx=%.1f vy=%.1f g=%.1f", Hero->pos.x, Hero->pos.y, Hero->V.x, Hero->V.y, gravity);
 		trail[trail_count].x = Hero->pos.x;
 		trail[trail_count].y = Hero->pos.y;
 		trail_count++;
