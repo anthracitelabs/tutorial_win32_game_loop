@@ -35,10 +35,10 @@ void InitGame(game_memory* GameMemory, float dt)
 	
 	Hero->jumpHeight = 7.0f;
 	Hero->moveSpeed = 20.0f;           // v_x
-	Hero->horizontalAcceleration = 18.0f;
-    Hero->horizontalDeceleration = 24.0f;
-	Hero->distanceToPeak = 5.0f;      // x_jump (horizontal distance of first half to the apex, where the jump occurs)
-    Hero->distanceFromPeak = 5.0f;    // x_fall (horizontal distance of second half where falling happens)
+	Hero->horizontalAcceleration = 100.0f;
+    Hero->horizontalDeceleration = 500.0f;
+	Hero->distanceToPeak = 10.0f;      // x_jump (horizontal distance of first half to the apex, where the jump occurs)
+    Hero->distanceFromPeak = 10.0f;    // x_fall (horizontal distance of second half where falling happens)
     
 	// BEWARE! This causes the max height to be passed as it messes with gravity around the peak section of jump curve 
 	Hero->apexThreshold = 0.5f;
@@ -278,7 +278,7 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		
         // Clamp downward velocity to terminal velocity
         if (Hero->V.y > Hero->maxFallSpeed) {
-            Hero->V.y = Hero->maxFallSpeed;
+            //Hero->V.y = Hero->maxFallSpeed;
         }
 		
 		if(dx > 0.0f || dy > 0.0f || dx < 0.0f || dy < 0.0f)
@@ -374,11 +374,11 @@ void build_render_frame(game_memory* Memory, float alpha)
 		CmdDrawRectangle* rect1 = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_RECTANGLE, CmdDrawRectangle);
 		*rect1 = { x - Hero->box.halfW, (ROW_TILE_COUNT * TILE_WIDTH) - (y + Hero->box.halfH), Hero->box.halfW * 2.0f, Hero->box.halfH * 2.0f, Hero->r, Hero->g, Hero->b, 1.0f };
 		
-		for(size_t i = 0; i < trail_count; i++)
+		/*for(size_t i = 0; i < trail_count; i++)
 		{
 			CmdDrawRectangle* tr = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_RECTANGLE, CmdDrawRectangle);
 			*tr = { trail[i].x - 0.05f, (ROW_TILE_COUNT * TILE_WIDTH) - (trail[i].y + 0.05f), 0.1f, 0.1f, 0.2f, 0.3f, 0.5f, 1.0f };
-		}
+		}*/
 		
 		////////////////////////////////////////
 		// FINALLY UI ELEMENTS
