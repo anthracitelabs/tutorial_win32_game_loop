@@ -34,7 +34,9 @@ void InitGame(game_memory* GameMemory, float dt)
 	
 	
 	Hero->jumpHeight = 7.0f;
-	Hero->moveSpeed = 10.0f;           // v_x
+	Hero->moveSpeed = 20.0f;           // v_x
+	Hero->horizontalAcceleration = 18.0f;
+    Hero->horizontalDeceleration = 24.0f;
 	Hero->distanceToPeak = 5.0f;      // x_jump (horizontal distance of first half to the apex, where the jump occurs)
     Hero->distanceFromPeak = 5.0f;    // x_fall (horizontal distance of second half where falling happens)
     
@@ -81,6 +83,30 @@ void InitGame(game_memory* GameMemory, float dt)
 		trail[i].x = 0.0f;
 		trail[i].y = 0.0f;
 	}
+}
+
+/* 	• Higher decel than accel: Makes stopping feel crisp while keeping startup smooth.
+	• Equal accel and decel: Gives a more uniform, natural slide in and out of movement.
+	• Air vs. ground: Swap in lower airAccel and airDecel values when airborne so mid-air control feels distinct from ground movement.
+ */
+ float move_toward(float current, float target, float max_delta) {
+    if (current < target) {
+        return (current + max_delta < target) ? current + max_delta : target;
+    }
+    if (current > target) {
+        return (current - max_delta > target) ? current - max_delta : target;
+    }
+    return target;
+}
+
+void update_horizontal_velocity(hero_entity* Hero, float input_x, float dt) {
+    const float max_speed = Hero->moveSpeed;
+    const float accel = Hero->horizontalAcceleration;
+    const float decel = Hero->horizontalDeceleration;
+
+    float target_vx = input_x * max_speed;
+    float rate = (input_x != 0.0f) ? accel : decel;
+    Hero->V.x = move_toward(Hero->V.x, target_vx, rate * dt);
 }
 
 void GameFrame(game_memory* Memory, game_input* Input)
@@ -181,12 +207,12 @@ void GameFrame(game_memory* Memory, game_input* Input)
 			
 		}
 		
-		float length_sq = (move_dir.x * move_dir.x) + (move_dir.y * move_dir.y);
+		/*float length_sq = (move_dir.x * move_dir.x) + (move_dir.y * move_dir.y);
 			if (length_sq > 1.0f) {
 				float length = sqrtf(length_sq);
 				move_dir.x /= length;
 				move_dir.y /= length;
-			}
+			}*/
 			
 		float camera_length_sq = (camera_move_dir.x * camera_move_dir.x) + (camera_move_dir.y * camera_move_dir.y);
 			if (camera_length_sq > 1.0f) {
@@ -245,8 +271,10 @@ void GameFrame(game_memory* Memory, game_input* Input)
         Hero->V.y += gravity * GameState->dt;
 		
 		
-		Hero->V.x = Hero->moveSpeed; // TODO: will be calculated properly with acceleration induced integration
-		float dx = (move_dir.x * Hero->V.x * GameState->dt);
+		//Hero->V.x = Hero->moveSpeed; // TODO: will be calculated properly with acceleration induced integration
+		update_horizontal_velocity(Hero, move_dir.x, GameState->dt);
+		float dx = Hero->V.x * GameState->dt;
+		
 		
         // Clamp downward velocity to terminal velocity
         if (Hero->V.y > Hero->maxFallSpeed) {
