@@ -36,8 +36,11 @@
     X(PFNGLUNIFORM4FPROC,               glUniform4f) \
     X(PFNGLUNIFORMMATRIX4FVPROC,        glUniformMatrix4fv) \
     X(PFNGLACTIVETEXTUREPROC,           glActiveTexture) \
-    X(PFNGLGENERATEMIPMAPPROC,          glGenerateMipmap)
-
+    X(PFNGLGENERATEMIPMAPPROC,          glGenerateMipmap) \
+	X(PFNGLBLENDFUNCSEPARATEPROC,       glBlendFuncSeparate) \
+	X(PFNGLDRAWELEMENTSBASEVERTEXPROC,  glDrawElementsBaseVertex) \
+	X(PFNGLBLENDEQUATIONPROC,  			glBlendEquation)
+	
 // 2. Automatically declare all global function pointers initialized to NULL
 #define X(type, name) type pfn_##name = NULL;
 GL_FUNCTIONS_LIST
@@ -75,6 +78,9 @@ GL_FUNCTIONS_LIST
 #define	glUniformMatrix4fv          pfn_glUniformMatrix4fv
 #define	glActiveTexture             pfn_glActiveTexture
 #define	glGenerateMipmap            pfn_glGenerateMipmap
+#define	glBlendFuncSeparate			pfn_glBlendFuncSeparate
+#define	glDrawElementsBaseVertex	pfn_glDrawElementsBaseVertex
+#define	glBlendEquation				pfn_glBlendEquation
 
 // 3. Load into the prefixed pointers
 bool load_gl_functions(void) {
