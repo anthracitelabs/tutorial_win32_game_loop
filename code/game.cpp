@@ -292,9 +292,8 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		if(trail_count == MAX_TRAIL)
 			trail_count = 0;
 		
-		//SDL_Log("initial velocity=%.1f gravity=%.1f", Hero->initialJumpVelocity, Hero->ascentGravity);
-		//float h = (Hero->initialJumpVelocity * Hero->initialJumpVelocity) / (2.0f * std::abs(Hero->ascentGravity));
-		SDL_Log("x=%.1f y=%.1f vx=%.1f vy=%.1f g=%.1f", Hero->pos.x, Hero->pos.y, Hero->V.x, Hero->V.y, gravity);
+		//SDL_Log("x=%.1f y=%.1f vx=%.1f vy=%.1f g=%.1f", Hero->pos.x, Hero->pos.y, Hero->V.x, Hero->V.y, gravity);
+		
 		trail[trail_count].x = Hero->pos.x;
 		trail[trail_count].y = Hero->pos.y;
 		trail_count++;
@@ -325,6 +324,12 @@ void GameFrame(game_memory* Memory, game_input* Input)
 			Hero->g = 1.0f;
 			Hero->b = 0.0f;
 		}
+		
+		
+		
+		// Draw player hitbox and velocity vector (compiles to nothing in release)
+		DEBUG_DRAW_RECT(100.0f, 100.0f, 100.0f, 100.0f, 0x00FF00FF);
+		DEBUG_TEXT(3.0f, 10.0f, "Hero: (%.1f, %.1f)", Hero->V.x, Hero->V.y);
 	}
 }
 
