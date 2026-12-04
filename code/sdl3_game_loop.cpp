@@ -4,11 +4,52 @@
 #include <chrono>
 #include <stdlib.h>
 
+
+
+#ifndef ENABLE_DEBUG_OVERLAY
+    #define ENABLE_DEBUG_OVERLAY 0
+#endif
+
+#if ENABLE_DEBUG_OVERLAY
+	#define IMGUI_DEFINE_MATH_OPERATORS 
+	
+    #include "../vendor/imgui/imgui.h"
+    #include "../vendor/imgui/imgui_impl_sdl3.h"     // Or your platform backend
+    //#include "../vendor/imgui/imgui_impl_opengl3.h"  // Or your graphics backend
+#endif
+
+
+
+
+#include "opengl_loader.h"
+
+#include "debug_overlay.h"
+#include "debug_overlay.cpp"
+
 #include "game.cpp"
 #include "sdl3_input.h"
 
-#include "opengl_loader.h"
+
 #include "opengl_test.cpp"
+
+#if ENABLE_DEBUG_OVERLAY
+    // Compile ImGui itself directly inside your unity build!
+    #include "../vendor/imgui/imgui.cpp"
+    #include "../vendor/imgui/imgui_draw.cpp"
+    #include "../vendor/imgui/imgui_tables.cpp"
+    #include "../vendor/imgui/imgui_widgets.cpp"
+    #include "../vendor/imgui/imgui_impl_sdl3.cpp"
+    //#include "../vendor/imgui/imgui_impl_opengl3.cpp"
+#endif
+
+
+
+
+
+
+
+
+
 
 static bool GlobalRunning;
 
@@ -111,6 +152,9 @@ int main(int argc, char* argv[])
 
 	// initialize Gamepad 
 
+	DEBUG_OVERLAY_INIT(Window, gl_context); // Calls ImGui::CreateContext() & backend init
+	DEBUG_OVERLAY_SET_CAMERA(ortho, 640.0f, 480.0f);
+	
 	// Persistent across render frames
 	game_input FrameInput = {};
 	game_input SimInput = {};
@@ -123,10 +167,15 @@ int main(int argc, char* argv[])
 		std::chrono::steady_clock::time_point newTime = std::chrono::steady_clock::now();
 		
 		// 1. Reset transition counters while preserving EndedDown
-        	BeginFrameInput(&FrameInput);
+        BeginFrameInput(&FrameInput);
 
 		//input(OldInput, NewInput, Window, GlobalRunning);
 		SDLProcessPendingMessages(&FrameInput, Window, GlobalRunning);
+		
+		// TODO: get input for debug toggle
+		//if (input.toggle_debug_pressed) {
+            DEBUG_OVERLAY_TOGGLE();
+        //}
 
 		std::chrono::duration<float> frameTime = newTime - currentTime;
 
@@ -142,6 +191,9 @@ int main(int argc, char* argv[])
 
 		accumulator += elapsedTime;
 
+		// 2. Start ImGui frame (NewFrame() for backends + ImGui::NewFrame())
+        DEBUG_OVERLAY_BEGIN_FRAME(640.0f, 480.0f, 1.0f, 1.0f, accumulator);
+		
 		while(accumulator >= dt)
 		{
 			GameFrame(&GameMemory, &SimInput);
@@ -161,6 +213,8 @@ int main(int argc, char* argv[])
 		//printf("\racc = %.2f vel = %.2f x = %.2f y = %.2f", state.a, state.v, state.x, state.y);
 		
 		gl_renderer_execute(&GameMemory);
+		
+		DEBUG_OVERLAY_RENDER(); // Calls ImGui::Render() & ImGui_ImplOpenGL3_RenderDrawData()
 		
 		// Swap front and back buffers
 		SDL_GL_SwapWindow(Window);
@@ -186,6 +240,8 @@ int main(int argc, char* argv[])
 			lastFpsUpdateTime = frameEndTime;
 		}
 	}
+	
+	DEBUG_OVERLAY_SHUTDOWN();
 	
 	// 7. Cleanup
 	SDL_GL_DestroyContext(gl_context);
