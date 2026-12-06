@@ -1,7 +1,7 @@
 @echo off
 
 :: Group your compile-time defines into a single variable
-set CommonCompilerFlags=-FC -Zi -Od -DENABLE_DEBUG_OVERLAY=1
+set CommonCompilerFlags=-FC -Zi -Od -DENABLE_DEBUG_OVERLAY=0
 
 IF NOT EXIST build mkdir build
 pushd build

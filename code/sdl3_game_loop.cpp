@@ -165,17 +165,17 @@ int main(int argc, char* argv[])
 	while (GlobalRunning) 
 	{
 		std::chrono::steady_clock::time_point newTime = std::chrono::steady_clock::now();
-		
+
 		// 1. Reset transition counters while preserving EndedDown
-        BeginFrameInput(&FrameInput);
+		BeginFrameInput(&FrameInput);
 
 		//input(OldInput, NewInput, Window, GlobalRunning);
 		SDLProcessPendingMessages(&FrameInput, Window, GlobalRunning);
-		
+
 		// TODO: get input for debug toggle
 		//if (input.toggle_debug_pressed) {
-            DEBUG_OVERLAY_TOGGLE();
-        //}
+		DEBUG_OVERLAY_TOGGLE();
+		//}
 
 		std::chrono::duration<float> frameTime = newTime - currentTime;
 
@@ -192,8 +192,8 @@ int main(int argc, char* argv[])
 		accumulator += elapsedTime;
 
 		// 2. Start ImGui frame (NewFrame() for backends + ImGui::NewFrame())
-        DEBUG_OVERLAY_BEGIN_FRAME(640.0f, 480.0f, 1.0f, 1.0f, accumulator);
-		
+		DEBUG_OVERLAY_BEGIN_FRAME(640.0f, 480.0f, 1.0f, 1.0f, accumulator);
+
 		while(accumulator >= dt)
 		{
 			GameFrame(&GameMemory, &SimInput);
@@ -211,11 +211,11 @@ int main(int argc, char* argv[])
 		build_render_frame(&GameMemory, alpha);
 
 		//printf("\racc = %.2f vel = %.2f x = %.2f y = %.2f", state.a, state.v, state.x, state.y);
-		
+
 		gl_renderer_execute(&GameMemory);
-		
+
 		DEBUG_OVERLAY_RENDER(); // Calls ImGui::Render() & ImGui_ImplOpenGL3_RenderDrawData()
-		
+
 		// Swap front and back buffers
 		SDL_GL_SwapWindow(Window);
 

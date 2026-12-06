@@ -4,18 +4,18 @@
 void InitGame(game_memory* GameMemory, float dt)
 {	
 	game_state *GameState = (game_state *)GameMemory->PermanentStorage;
-	
+
 	GameState->dt = dt;
-	
+
 	// Initialize the arena using the rest of the permanent storage
 	InitializeArena(&GameState->WorldArena, 
-					GameMemory->PermanentStorageSize - sizeof(game_state),
-					(uint8_t *)GameMemory->PermanentStorage + sizeof(game_state));
-					
+			GameMemory->PermanentStorageSize - sizeof(game_state),
+			(uint8_t *)GameMemory->PermanentStorage + sizeof(game_state));
+
 	// Initialize the arena using the rest of the temporary storage
 	InitializeArena(&GameState->CommandBufferArena, 
-					GameMemory->TransientStorageSize - (sizeof(game_state) + GameMemory->PermanentStorageSize),
-					(uint8_t *)GameMemory->PermanentStorage + (sizeof(game_state) + GameMemory->PermanentStorageSize));
+			GameMemory->TransientStorageSize - (sizeof(game_state) + GameMemory->PermanentStorageSize),
+			(uint8_t *)GameMemory->PermanentStorage + (sizeof(game_state) + GameMemory->PermanentStorageSize));
 
 	// For a single object
 	Hero = PushStruct(&GameState->WorldArena, hero_entity);
@@ -31,35 +31,35 @@ void InitGame(game_memory* GameMemory, float dt)
 	Hero->V.x = 0.0f;
 	Hero->V.y = 0.0f;
 	Hero->onGround = true;
-	
-	
+
+
 	Hero->jumpHeight = 7.0f;
 	Hero->moveSpeed = 20.0f;           // v_x
 	Hero->horizontalAcceleration = 100.0f;
-    Hero->horizontalDeceleration = 500.0f;
+	Hero->horizontalDeceleration = 500.0f;
 	Hero->distanceToPeak = 10.0f;      // x_jump (horizontal distance of first half to the apex, where the jump occurs)
-    Hero->distanceFromPeak = 10.0f;    // x_fall (horizontal distance of second half where falling happens)
-    
+	Hero->distanceFromPeak = 10.0f;    // x_fall (horizontal distance of second half where falling happens)
+
 	// BEWARE! This causes the max height to be passed as it messes with gravity around the peak section of jump curve 
 	Hero->apexThreshold = 0.5f;
-    Hero->apexGravityMultiplier = 0.1f;
-	
-    Hero->timeToPeak =  Hero->distanceToPeak / Hero->moveSpeed;
-    Hero->timeToFall =  Hero->distanceFromPeak / Hero->moveSpeed;
-    Hero->maxFallSpeed = 15.0f;     
+	Hero->apexGravityMultiplier = 0.1f;
+
+	Hero->timeToPeak =  Hero->distanceToPeak / Hero->moveSpeed;
+	Hero->timeToFall =  Hero->distanceFromPeak / Hero->moveSpeed;
+	Hero->maxFallSpeed = 15.0f;     
 	// Derived directly from time metrics (+Y is DOWN)
 	Hero->initialJumpVelocity = (-2.0f * Hero->jumpHeight) / Hero->timeToPeak;
 	Hero->ascentGravity       = ( 2.0f * Hero->jumpHeight) / (Hero->timeToPeak * Hero->timeToPeak);
 	Hero->descentGravity      = ( 2.0f * Hero->jumpHeight) / (Hero->timeToFall * Hero->timeToFall);
 	// Steeper positive gravity when button is released early
 	Hero->earlyReleaseGravity = Hero->ascentGravity * 2.5f;
-	
+
 	Hero->coyoteTimer = 0.0f;
 	Hero->coyoteTimerDuration = 0.9f;
 	Hero->jumpBufferTimer = 0.0f;
 	Hero->jumpBufferTimerDuration = 0.1f;
-	
-	
+
+
 	Camera = PushStruct(&GameState->WorldArena, camera);
 	Camera->pos.x = 3.0f;
 	Camera->pos.y = 3.0f;
@@ -67,22 +67,15 @@ void InitGame(game_memory* GameMemory, float dt)
 	Camera->pre_pos.x = Camera->pos.x;
 	Camera->pre_pos.y = Camera->pos.y;
 	Camera->pre_pos.z = Camera->pos.z;
-	
+
 	// for multiple objects
 	Enemies = PushArray(&GameState->WorldArena, MaxEnemies, enemy_entity);
-	
+
 	GameMemory->IsInitialized = true;
 
 	ui_r = 0.3f;	
 	ui_g = 0.3f;	
 	ui_b = 0.3f;	
-	
-	trail_count = 0;
-	for(size_t i = 0; i < MAX_TRAIL; i++)
-	{
-		trail[i].x = 0.0f;
-		trail[i].y = 0.0f;
-	}
 }
 
 /* 	• Higher decel than accel: Makes stopping feel crisp while keeping startup smooth.
@@ -114,18 +107,18 @@ void GameFrame(game_memory* Memory, game_input* Input)
 	if(Memory->IsInitialized)
 	{
 		game_state *GameState = (game_state *)Memory->PermanentStorage;
-		
+
 		v2 move_dir = { 0.0f, 0.0f };
 		v2 camera_move_dir = { 0.0f, 0.0f };		
-	
+
 		mouse_pre_pos.x = mouse_pos.x;
 		mouse_pre_pos.y = mouse_pos.y;
 		mouse_pos.x = Input->Mouse.x;
 		mouse_pos.y = Input->Mouse.y;
-		
+
 		bool jumpPressed = false;
 		bool jumpHeld = false;
-		
+
 		for(int ControllerIndex = 0; ControllerIndex < ArrayCount(Input->Controllers); ++ControllerIndex)
 		{
 			game_controller_input *Controller = &Input->Controllers[ControllerIndex];
@@ -186,7 +179,7 @@ void GameFrame(game_memory* Memory, game_input* Input)
 					ui_b = 0.3f;	
 					jumpPressed = true;
 				}
-				
+
 				if (IsDown(Controller->MoveUp))
 				{
 					jumpHeld = true;
@@ -204,111 +197,104 @@ void GameFrame(game_memory* Memory, game_input* Input)
 					// GameState->GreenOffset += 1;
 				}
 			}
-			
+
 		}
-		
+
 		/*float length_sq = (move_dir.x * move_dir.x) + (move_dir.y * move_dir.y);
-			if (length_sq > 1.0f) {
-				float length = sqrtf(length_sq);
-				move_dir.x /= length;
-				move_dir.y /= length;
-			}*/
-			
+		  if (length_sq > 1.0f) {
+		  float length = sqrtf(length_sq);
+		  move_dir.x /= length;
+		  move_dir.y /= length;
+		  }*/
+
 		float camera_length_sq = (camera_move_dir.x * camera_move_dir.x) + (camera_move_dir.y * camera_move_dir.y);
-			if (camera_length_sq > 1.0f) {
-				float camera_length = sqrtf(camera_length_sq);
-				camera_move_dir.x /= camera_length;
-				camera_move_dir.y /= camera_length;
-			}
+		if (camera_length_sq > 1.0f) {
+			float camera_length = sqrtf(camera_length_sq);
+			camera_move_dir.x /= camera_length;
+			camera_move_dir.y /= camera_length;
+		}
 
 		Hero->pre_pos = Hero->pos;
-		
+
 		// 1. Update Coyote Time and Jump Buffer timers
-        if (Hero->onGround) {
-            Hero->coyoteTimer = Hero->coyoteTimerDuration;
-        } else {
-            Hero->coyoteTimer = max_float(0.0f, Hero->coyoteTimer - GameState->dt);
-        }
+		if (Hero->onGround) {
+			Hero->coyoteTimer = Hero->coyoteTimerDuration;
+		} else {
+			Hero->coyoteTimer = max_float(0.0f, Hero->coyoteTimer - GameState->dt);
+		}
 
-        if (jumpPressed) {
-            Hero->jumpBufferTimer = Hero->jumpBufferTimerDuration;
-        } else {
-            Hero->jumpBufferTimer = max_float(0.0f, Hero->jumpBufferTimer - GameState->dt);
-        }
+		if (jumpPressed) {
+			Hero->jumpBufferTimer = Hero->jumpBufferTimerDuration;
+		} else {
+			Hero->jumpBufferTimer = max_float(0.0f, Hero->jumpBufferTimer - GameState->dt);
+		}
 
-        // 2. Check if a buffered jump can fire (either grounded or within coyote time)
-        if (Hero->jumpBufferTimer > 0.0f && Hero->coyoteTimer > 0.0f) {
-            Hero->V.y = Hero->initialJumpVelocity; // Negative value moves player up
+		// 2. Check if a buffered jump can fire (either grounded or within coyote time)
+		if (Hero->jumpBufferTimer > 0.0f && Hero->coyoteTimer > 0.0f) {
+			Hero->V.y = Hero->initialJumpVelocity; // Negative value moves player up
 			Hero->onGround = false;
-			
+
 			// Consume both timers so the jump cannot re-trigger on subsequent frames
 			Hero->jumpBufferTimer = 0.0f;
 			Hero->coyoteTimer = 0.0f;
-        }
-		
+		}
+
 		// 1. Determine active gravity for this tick
-        float gravity = Hero->ascentGravity;
-		
+		float gravity = Hero->ascentGravity;
+
 		bool isEarlyRelease = (Hero->V.y < 0.0f && !jumpHeld);
-		
-        if (Hero->V.y > 0.0f) {
-            // Falling past the apex
-            gravity = Hero->descentGravity;
-        } else if (isEarlyRelease) {
-            // Rising, but jump button was released early
-            gravity = Hero->earlyReleaseGravity;
-        }
-		
+
+		if (Hero->V.y > 0.0f) {
+			// Falling past the apex
+			gravity = Hero->descentGravity;
+		} else if (isEarlyRelease) {
+			// Rising, but jump button was released early
+			gravity = Hero->earlyReleaseGravity;
+		}
+
 		// 2. Apply Apex Hang Time modifier when airborne near vy ≈ 0
-        // Skip if cutting the jump short so low hops stay snappy
-        if (!Hero->onGround && !isEarlyRelease && std::abs(Hero->V.y) < Hero->apexThreshold) {
-            gravity *= Hero->apexGravityMultiplier;
-        }
+		// Skip if cutting the jump short so low hops stay snappy
+		if (!Hero->onGround && !isEarlyRelease && std::abs(Hero->V.y) < Hero->apexThreshold) {
+			gravity *= Hero->apexGravityMultiplier;
+		}
 
 		// 2. Simplified Velocity Verlet Integration
-        //x += Hero->V.x * GameState->dt;
-        float dy = Hero->V.y * GameState->dt + 0.5f * gravity * GameState->dt * GameState->dt;
-        Hero->V.y += gravity * GameState->dt;
-		
-		
+		//x += Hero->V.x * GameState->dt;
+		float dy = Hero->V.y * GameState->dt + 0.5f * gravity * GameState->dt * GameState->dt;
+		Hero->V.y += gravity * GameState->dt;
+
+
 		//Hero->V.x = Hero->moveSpeed; // TODO: will be calculated properly with acceleration induced integration
 		update_horizontal_velocity(Hero, move_dir.x, GameState->dt);
 		float dx = Hero->V.x * GameState->dt;
-		
-		
-        // Clamp downward velocity to terminal velocity
-        if (Hero->V.y > Hero->maxFallSpeed) {
-            //Hero->V.y = Hero->maxFallSpeed;
-        }
-		
+
+
+		// Clamp downward velocity to terminal velocity
+		if (Hero->V.y > Hero->maxFallSpeed) {
+			Hero->V.y = Hero->maxFallSpeed;
+		}
+
 		if(dx > 0.0f || dy > 0.0f || dx < 0.0f || dy < 0.0f)
 		{
 			MoveEntity(Hero, dx, dy);
 		}
-		
+
 		Hero->pos.x = Hero->box.x;
 		Hero->pos.y = Hero->box.y;;
-		
-		if(trail_count == MAX_TRAIL)
-			trail_count = 0;
-		
+
 		//SDL_Log("x=%.1f y=%.1f vx=%.1f vy=%.1f g=%.1f", Hero->pos.x, Hero->pos.y, Hero->V.x, Hero->V.y, gravity);
-		
-		trail[trail_count].x = Hero->pos.x;
-		trail[trail_count].y = Hero->pos.y;
-		trail_count++;
-		
+
 		Camera->pre_pos = Camera->pos;
 		//Camera->pos.x += (camera_move_dir.x * Hero->velocity.x * GameState->dt);
 		//Camera->pos.y += (camera_move_dir.y * Hero->velocity.y * GameState->dt);
 		Camera->pos.x = Hero->pos.x;
 		Camera->pos.y = ROW_TILE_COUNT * TILE_HEIGHT - Hero->pos.y;
- 
+
 		mouse_pos.x *= 800.0f;
 		mouse_pos.y *= 600.0f;
 		//SDL_Log("Mouse: x=%.1f y=%.1f", mouse_pos.x, mouse_pos.y);
 		// write_sound_output_buffer();
-		
+
 		// write_render_buffer();
 		//RenderGame(GameState);
 
@@ -324,9 +310,9 @@ void GameFrame(game_memory* Memory, game_input* Input)
 			Hero->g = 1.0f;
 			Hero->b = 0.0f;
 		}
-		
-		
-		
+
+
+
 		// Draw player hitbox and velocity vector (compiles to nothing in release)
 		DEBUG_DRAW_RECT(100.0f, 100.0f, 100.0f, 100.0f, 0x00FF00FF);
 		DEBUG_TEXT(3.0f, 10.0f, "Hero: (%.1f, %.1f)", Hero->V.x, Hero->V.y);
@@ -391,11 +377,11 @@ void build_render_frame(game_memory* Memory, float alpha)
 		// draw mouse
 		//float mouse_x = mouse_pos.x * alpha + mouse_pre_pos.x * (1.0f - alpha);
 		//float mouse_y = mouse_pos.y * alpha + mouse_pre_pos.y * (1.0f - alpha);
-		CmdDrawMouse* mouse_rect = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_MOUSE, CmdDrawMouse);
-		*mouse_rect = { mouse_pos.x, mouse_pos.y, 25.0f, 25.0f, 0.7f, 0.6f, 0.2f, 1.0f };
+		//CmdDrawMouse* mouse_rect = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_MOUSE, CmdDrawMouse);
+		//*mouse_rect = { mouse_pos.x, mouse_pos.y, 25.0f, 25.0f, 0.7f, 0.6f, 0.2f, 1.0f };
 		
-		CmdDrawMouse* ui_rect1 = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_MOUSE, CmdDrawMouse);
-		*ui_rect1 = { 25.0f, 100.0f, 40.0f, 40.0f, ui_r, ui_g, ui_b, 1.0f };
+		//CmdDrawMouse* ui_rect1 = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_MOUSE, CmdDrawMouse);
+		//*ui_rect1 = { 25.0f, 100.0f, 40.0f, 40.0f, ui_r, ui_g, ui_b, 1.0f };
 	}
 }
 
