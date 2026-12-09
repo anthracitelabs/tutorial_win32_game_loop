@@ -1,4 +1,32 @@
-## Implementing Game Loop
+### Debugging Heap Corruption
+
+To catch heap corruption, buffer overruns, or use-after-free crashes in Visual Studio, enable Full Page Heap on your executable using gflags.exe.
+Page Heap places an inaccessible guard page right after every heap allocation. The exact moment your code reads or writes out of bounds—or touches freed memory—Windows triggers an immediate access violation, 
+breaking directly on the offending line in Visual Studio.
+
+> gflags /p /enable YourApp.exe /full
+
+Windows Global Flags Editor (gflags.exe) with Visual Studio
+----------------------------------------------------------------
+
+* What it does: Toggles low-level Windows diagnostics like Page Heap (catching heap corruption, buffer overruns, and leaks) and Show loader snaps (DLL loading diagnostics in Visual Studio's Output window).
+* Where to find it: Included in Debugging Tools for Windows (via the Windows SDK), typically at C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\gflags.exe (or x86 / arm64).
+* Using it with Visual Studio: Set flags on your specific target executable (gflags /i YourApp.exe +sls or via the Image File tab in the UI) rather than system-wide so Visual Studio's debugger surfaces per-app diagnostics cleanly. Run as Administrator.
+
+Full Page Heap uses significantly more RAM and slows down allocations. Once you fix the bug, turn it off:
+
+> gflags /p /disable YourApp.exe
+
+Debugging a Memory Leak
+----------------------------
+
+If your app isn't crashing from corruption, enable the User Mode Stack Trace Database (+ust) so you can capture allocation call stacks with UMDH (umdh.exe):
+1. Enable stack tracing: gflags /i YourApp.exe +ust
+2. Capture snapshots: Run umdh -p:<PID> -f:snap1.txt before and umdh -p:<PID> -f:snap2.txt after the leak occurs.
+3. Compare snapshots: Run umdh -d snap1.txt snap2.txt > diff.txt to see which call stacks grew.
+4. Disable when done: gflags /i YourApp.exe -ust
+
+### Implementing Game Loop
 
 This is a demonstration of a basic game loop implementation in win32 & SDL. VSYNC should be enabled (possibly with OpenGL) to match display refresh rate. Sleep is not recommended as it is unreliable.
 
