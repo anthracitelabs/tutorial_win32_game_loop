@@ -1,4 +1,4 @@
-### Debugging Heap Corruption
+## Debugging Heap Corruption
 
 To catch heap corruption, buffer overruns, or use-after-free crashes in Visual Studio, enable Full Page Heap on your executable using gflags.exe.
 Page Heap places an inaccessible guard page right after every heap allocation. The exact moment your code reads or writes out of bounds—or touches freed memory—Windows triggers an immediate access violation, 
@@ -26,7 +26,7 @@ If your app isn't crashing from corruption, enable the User Mode Stack Trace Dat
 3. Compare snapshots: Run umdh -d snap1.txt snap2.txt > diff.txt to see which call stacks grew.
 4. Disable when done: gflags /i YourApp.exe -ust
 
-### Implementing Game Loop
+## Implementing Game Loop
 
 This is a demonstration of a basic game loop implementation in win32 & SDL. VSYNC should be enabled (possibly with OpenGL) to match display refresh rate. Sleep is not recommended as it is unreliable.
 
