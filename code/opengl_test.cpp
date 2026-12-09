@@ -1,8 +1,14 @@
 #include "opengl_test.h"
 
 
-void gl_renderer_init() {
-
+void gl_renderer_init(game_memory* Memory) 
+{
+	game_state *GameState = (game_state *)Memory->PermanentStorage;
+	WorldVertices = (Vertex *)GameState->GraphicsMemoryArena.Buffer;
+	UIVertices = WorldVertices + MAX_WORLD_VERTEX_COUNT * sizeof(Vertex);
+	world_vertex_count = 0;
+	ui_vertex_count = 0;
+	
 	// set up matrix
 	v3 camera = {10.0f, 12.0f, 30.0f};
 
@@ -116,8 +122,8 @@ void gl_renderer_execute(game_memory* Memory) {
 	const uint8_t* ptr = GameState->CommandBufferArena.Buffer;
 	const uint8_t* end = GameState->CommandBufferArena.Buffer + GameState->CommandBufferArena.Offset;
 
-	size_t world_vertex_ptr = 0;
-	size_t ui_vertex_ptr = 0;
+	Vertex* world_vertex_ptr = WorldVertices;
+	Vertex* ui_vertex_ptr = UIVertices;
 
 	while (ptr < end) {
 		uintptr_t raw_addr = (uintptr_t)ptr;
@@ -157,13 +163,14 @@ void gl_renderer_execute(game_memory* Memory) {
 							 //glUniformMatrix4fv(MatrixID, 1, GL_FALSE, &myMVP.Elements[0]);
 
 							 // Build 2 triangles (6 vertices)
-							 WorldVertices[world_vertex_ptr++] = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
-							 WorldVertices[world_vertex_ptr++] = { x1, y0, cmd->r, cmd->g, cmd->b, cmd->a };
-							 WorldVertices[world_vertex_ptr++] = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
-							 WorldVertices[world_vertex_ptr++] = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
-							 WorldVertices[world_vertex_ptr++] = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
-							 WorldVertices[world_vertex_ptr++] = { x0, y1, cmd->r, cmd->g, cmd->b, cmd->a };
-
+							 *world_vertex_ptr++ = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr++ = { x1, y0, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr++ = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr++ = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr++ = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr++ = { x0, y1, cmd->r, cmd->g, cmd->b, cmd->a };
+							 world_vertex_count += 6;
+							 
 							 break;
 						 }
 			case CMD_DRAW_MOUSE: {
@@ -176,13 +183,15 @@ void gl_renderer_execute(game_memory* Memory) {
 
 
 						     // Build 2 triangles (6 vertices)
-						     UIVertices[ui_vertex_ptr++] = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
-						     UIVertices[ui_vertex_ptr++] = { x1, y0, cmd->r, cmd->g, cmd->b, cmd->a };
-						     UIVertices[ui_vertex_ptr++] = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
-						     UIVertices[ui_vertex_ptr++] = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
-						     UIVertices[ui_vertex_ptr++] = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
-						     UIVertices[ui_vertex_ptr++] = { x0, y1, cmd->r, cmd->g, cmd->b, cmd->a };
+						     *ui_vertex_ptr++ = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
+						     *ui_vertex_ptr++ = { x1, y0, cmd->r, cmd->g, cmd->b, cmd->a };
+						     *ui_vertex_ptr++ = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
+						     *ui_vertex_ptr++ = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
+						     *ui_vertex_ptr++ = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
+						     *ui_vertex_ptr++ = { x0, y1, cmd->r, cmd->g, cmd->b, cmd->a };
 
+							 ui_vertex_count += 6;
+							 
 						     break;
 					     }
 		}
@@ -195,17 +204,17 @@ void gl_renderer_execute(game_memory* Memory) {
 	glBindBuffer(GL_ARRAY_BUFFER, r.vbo);
 
 	// 1. Orphan the buffer to avoid GPU pipeline stalls on dynamic updates
-	//size_t total_bytes = (world_vertex_ptr + ui_vertex_ptr) * sizeof(Vertex);
+	//size_t total_bytes = (world_vertex_count + ui_vertex_count) * sizeof(Vertex);
 	//glBufferData(GL_ARRAY_BUFFER, total_bytes, NULL, GL_STREAM_DRAW);
 
 	// 2. Upload World vertices at byte offset 0
-	size_t world_bytes = world_vertex_ptr * sizeof(Vertex);
+	size_t world_bytes = world_vertex_count * sizeof(Vertex);
 	if (world_bytes > 0) {
 		glBufferSubData(GL_ARRAY_BUFFER, 0, world_bytes, WorldVertices);
 	}
 
 	// 3. Upload UI vertices immediately after World vertices
-	size_t ui_bytes = ui_vertex_ptr * sizeof(Vertex);
+	size_t ui_bytes = ui_vertex_count * sizeof(Vertex);
 	if (ui_bytes > 0) {
 		glBufferSubData(GL_ARRAY_BUFFER, world_bytes, ui_bytes, UIVertices);
 	}
@@ -213,20 +222,20 @@ void gl_renderer_execute(game_memory* Memory) {
 	//SDL_Log("GL Buffer sub data world_bytes %d ui bytes %d...", world_bytes, ui_bytes);
 	
 	// 4. Draw Call 1: World Projection (starts at vertex index 0)
-	if (world_vertex_ptr > 0) {
+	if (world_vertex_count > 0) {
 		glUniformMatrix4fv(MatrixID, 1, GL_FALSE, &myMVP.Elements[0]);
-		glDrawArrays(GL_TRIANGLES, 0, world_vertex_ptr);
+		glDrawArrays(GL_TRIANGLES, 0, world_vertex_count);
 	}
 
 	// 5. Draw Call 2: UI Projection (starts at vertex index = world_vertex_count)
-	if (ui_vertex_ptr > 0) {
+	if (ui_vertex_count > 0) {
 		glUniformMatrix4fv(MatrixID, 1, GL_FALSE, &ortho[0]);
-		glDrawArrays(GL_TRIANGLES, world_vertex_ptr, ui_vertex_ptr);
+		glDrawArrays(GL_TRIANGLES, world_vertex_count, ui_vertex_count);
 	}
 
 	// Reset counts for the next frame
-	world_vertex_ptr = 0;
-	ui_vertex_ptr = 0;
+	world_vertex_count = 0;
+	ui_vertex_count = 0;
 
 	glBindVertexArray(0);
 }
