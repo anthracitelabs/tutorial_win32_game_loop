@@ -13,6 +13,8 @@ typedef signed long long   int64;
 
 typedef int32                b32; // Used explicitly for boolean values (padded to 32 bits for speed)
 
+#include "game_math.h"
+
 
 #define ArrayCount(Array) (sizeof(Array) / sizeof((Array)[0]))
 
@@ -55,6 +57,7 @@ void *PushSize_(memory_arena *Arena, size_t Size)
     // Move the pointer forward for the next allocation
     Arena->Offset += Size;
     
+	//SDL_Log("World Arena: Capacity=%d Offset=%d", Arena->Capacity, Arena->Offset);
     return(Result);
 }
 
@@ -88,12 +91,6 @@ typedef struct {
     float x, y, z;
 } CmdCamera;
 
-/*
-typedef struct {
-    uint8_t* buffer;
-    size_t capacity;
-    size_t offset;
-} CommandBuffer;*/
 
 void cmd_buffer_reset(memory_arena *Arena) {
     Arena->Offset = 0;
@@ -112,7 +109,8 @@ void* cmd_buffer_push_raw(memory_arena *Arena, uint16_t type, size_t payload_siz
     header->size = (uint16_t)total_size;
 
     Arena->Offset = aligned_offset + total_size;
-
+	
+	//SDL_Log("Command Arena: Capacity=%d Offset=%d", Arena->Capacity, Arena->Offset);
     // Return memory address immediately following the header
     return (void*)(header + 1);
 }
@@ -121,4 +119,89 @@ void* cmd_buffer_push_raw(memory_arena *Arena, uint16_t type, size_t payload_siz
 #define CMD_PUSH(cb, type_enum, struct_type) \
     ((struct_type*)cmd_buffer_push_raw((cb), (type_enum), sizeof(struct_type)))
 
+
+struct game_button_state	// CONTROLLER BUTTON STATES
+{
+	int32 HalfTransitionCount;
+	bool EndedDown;
+};
+
+struct game_controller_input	// SINGLE GAME CONTROLLER
+{
+	bool IsAnalog = false; 
+	bool IsConnected = false;
+
+	// Analog Part
+	float StickAverageX;
+	float StickAverageY;
+    
+	union
+	{
+		game_button_state Buttons[10];
+		struct	
+		{
+			// Digital Part
+			game_button_state MoveUp;
+			game_button_state MoveDown;
+			game_button_state MoveLeft;
+			game_button_state MoveRight;
+			game_button_state Button_A;
+			game_button_state Button_B;
+			game_button_state Button_X;
+			game_button_state Button_Y;
+			game_button_state LeftShoulder;
+			game_button_state RightShoulder;
+		};
+	};
+};
+
+struct game_input	// ALL CONTROLLERS STORED IN A STRUCT
+{
+	game_controller_input Controllers[2]; // 4 game controllers and a keyboard
+	
+	v2 Mouse;
+	game_button_state MouseButtons[3];
+};
+
+/*
+ * (Rising Edge + Sub-Frame Taps): Returns true if the button was pressed at least once during the frame, even if the player released it before the frame ended.
+ * HalfTransitionCount > 1: Guarantees at least one full press occurred during the frame, even if the button ended up (EndedDown == false).
+ * HalfTransitionCount == 1 && State.EndedDown: Catches a standard press where the button started up and ended down.
+ */
+inline bool WasPressed(game_button_state State) {
+    bool Result = ((State.HalfTransitionCount > 1) ||
+                     ((State.HalfTransitionCount == 1) && (State.EndedDown)));
+    return Result;
+}
+
+inline void ResetButton(game_button_state* State)
+{
+	State->HalfTransitionCount = 0;
+	State->EndedDown = false;
+}
+
+/*
+ * (Falling Edge + Sub-Frame Releases): Returns true if the button was released at least once during the frame, even if it was pressed and released within that same frame.
+ */
+inline bool WasReleased(game_button_state State) {
+    bool Result = ((State.HalfTransitionCount > 1) ||
+                     ((State.HalfTransitionCount == 1) && (!State.EndedDown)));
+    return Result;
+}
+
+/*
+ * (Currently Held): Returns true if the button is physically held down at the end of the frame. Use this for continuous actions like movement, holding up a shield, or firing an automatic weapon.
+ */
+inline bool IsDown(game_button_state State) {
+    return State.EndedDown;
+}
+
+/*
+ * (Held Without Transition): Returns true if the button is down and did not change state this frame (i.e., it was already down from the previous frame). 
+ * Useful if you need to separate the initial press frame from sustained holding.
+ */
+inline bool IsHeld(game_button_state State) {
+    return (State.EndedDown && (State.HalfTransitionCount == 0));
+}
+	
 #endif
