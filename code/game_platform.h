@@ -18,6 +18,12 @@ typedef int32                b32; // Used explicitly for boolean values (padded 
 
 #define ArrayCount(Array) (sizeof(Array) / sizeof((Array)[0]))
 
+#if DEBUG_BUILD
+#define Assert(Expression) if (!(Expression)) { *(int *)0 = 0; }
+#else
+#define Assert(Expression)
+#endif
+
 struct game_memory
 {
     bool IsInitialized;
@@ -40,16 +46,35 @@ struct memory_arena
 };
 
 void InitializeArena(memory_arena *Arena, size_t Size, void *Base)
-{
+{	
     Arena->Capacity = Size;
     Arena->Buffer = (uint8_t *)Base;
+	
+	uint8_t* ptr = Arena->Buffer;
+	*ptr++ = 'A';
+	*ptr++ = 'R';
+	*ptr++ = 'E';
+	*ptr++ = 'N';
+	*ptr++ = 'A';
+	
+	size_t free_block_size = Size - 8;
+	for(size_t i = 0; i < free_block_size; i++)
+	{
+		*ptr++ = 0x00;
+	}
+	
+	uint8_t* end_ptr = Arena->Buffer + Size - 3;
+	*end_ptr++ = 'E';
+	*end_ptr++ = 'N';
+	*end_ptr = 'D';
+		
     Arena->Offset = 0;
 }
 
 void *PushSize_(memory_arena *Arena, size_t Size)
 {
     // Ensure you don't run out of memory
-    //Assert((Arena->used + Size) <= Arena->size);
+    Assert((Arena->Offset + Size) <= Arena->Capacity);
     
     // Grab the pointer to the start of this specific allocation
     void *Result = Arena->Buffer + Arena->Offset;
@@ -57,7 +82,6 @@ void *PushSize_(memory_arena *Arena, size_t Size)
     // Move the pointer forward for the next allocation
     Arena->Offset += Size;
     
-	//SDL_Log("World Arena: Capacity=%d Offset=%d", Arena->Capacity, Arena->Offset);
     return(Result);
 }
 
@@ -102,7 +126,8 @@ void* cmd_buffer_push_raw(memory_arena *Arena, uint16_t type, size_t payload_siz
     size_t aligned_offset = (Arena->Offset + 7) & ~((size_t)7);
     size_t total_size = sizeof(CmdHeader) + payload_size;
 
-    //assert(aligned_offset + total_size <= cb->capacity && "CommandBuffer out of memory!");
+	// Ensure you don't run out of memory
+	Assert(aligned_offset + total_size <= Arena->Capacity);
 
     CmdHeader* header = (CmdHeader*)(Arena->Buffer + aligned_offset);
     header->type = type;
