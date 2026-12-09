@@ -119,13 +119,13 @@ int main(int argc, char* argv[])
 	// ------------------------------------
 	game_memory GameMemory = {};
 	GameMemory.PermanentStorageSize = 7320 + sizeof(game_state);
-	GameMemory.TransientStorageSize = 7076;
+	GameMemory.TransientStorageSize = 32196;
 
 	// Calculate total size needed
 	uint64 TotalSize = GameMemory.PermanentStorageSize + GameMemory.TransientStorageSize;
 
 	// Request a specific base address in Debug mode for consistent pointer layouts
-	void *BaseAddress = 0;
+	//void *BaseAddress = 0;
 
 	// Allocate the absolute giant contiguous block of memory
 	void *EntireStorageBlock = malloc(TotalSize);
@@ -149,7 +149,7 @@ int main(int argc, char* argv[])
 	// GAME MEMORY ALLOCATION SECTION
 	// ------------------------------------
 
-	gl_renderer_init();
+	gl_renderer_init(&GameMemory);
 
 	// initialize Gamepad 
 
