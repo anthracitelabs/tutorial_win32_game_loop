@@ -4,8 +4,8 @@
 void gl_renderer_init(game_memory* Memory) 
 {
 	game_state *GameState = (game_state *)Memory->PermanentStorage;
-	WorldVertices = (Vertex *)GameState->GraphicsMemoryArena.Buffer;
-	UIVertices = WorldVertices + MAX_WORLD_VERTEX_COUNT * sizeof(Vertex);
+	WorldVertices = (Vertex *)GameState->WorldGraphicsMemoryArena.Buffer;
+	UIVertices = (Vertex *)GameState->UIGraphicsMemoryArena.Buffer;
 	world_vertex_count = 0;
 	ui_vertex_count = 0;
 	
@@ -163,14 +163,21 @@ void gl_renderer_execute(game_memory* Memory) {
 							 //glUniformMatrix4fv(MatrixID, 1, GL_FALSE, &myMVP.Elements[0]);
 
 							 // Build 2 triangles (6 vertices)
-							 *world_vertex_ptr++ = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
-							 *world_vertex_ptr++ = { x1, y0, cmd->r, cmd->g, cmd->b, cmd->a };
-							 *world_vertex_ptr++ = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
-							 *world_vertex_ptr++ = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
-							 *world_vertex_ptr++ = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
-							 *world_vertex_ptr++ = { x0, y1, cmd->r, cmd->g, cmd->b, cmd->a };
+							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
+							 *world_vertex_ptr = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
+							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
+							 *world_vertex_ptr = { x1, y0, cmd->r, cmd->g, cmd->b, cmd->a };
+							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
+							 *world_vertex_ptr = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
+							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
+							 *world_vertex_ptr = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
+							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
+							 *world_vertex_ptr = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
+							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
+							 *world_vertex_ptr = { x0, y1, cmd->r, cmd->g, cmd->b, cmd->a };
+							
 							 world_vertex_count += 6;
-							 
+
 							 break;
 						 }
 			case CMD_DRAW_MOUSE: {
@@ -183,15 +190,21 @@ void gl_renderer_execute(game_memory* Memory) {
 
 
 						     // Build 2 triangles (6 vertices)
-						     *ui_vertex_ptr++ = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
-						     *ui_vertex_ptr++ = { x1, y0, cmd->r, cmd->g, cmd->b, cmd->a };
-						     *ui_vertex_ptr++ = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
-						     *ui_vertex_ptr++ = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
-						     *ui_vertex_ptr++ = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
-						     *ui_vertex_ptr++ = { x0, y1, cmd->r, cmd->g, cmd->b, cmd->a };
+						     ui_vertex_ptr = PushStruct(&GameState->UIGraphicsMemoryArena, Vertex);	
+						     *ui_vertex_ptr = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
+						     ui_vertex_ptr = PushStruct(&GameState->UIGraphicsMemoryArena, Vertex);	
+						     *ui_vertex_ptr = { x1, y0, cmd->r, cmd->g, cmd->b, cmd->a };
+						     ui_vertex_ptr = PushStruct(&GameState->UIGraphicsMemoryArena, Vertex);	
+						     *ui_vertex_ptr = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
+						     ui_vertex_ptr = PushStruct(&GameState->UIGraphicsMemoryArena, Vertex);	
+						     *ui_vertex_ptr = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
+						     ui_vertex_ptr = PushStruct(&GameState->UIGraphicsMemoryArena, Vertex);	
+						     *ui_vertex_ptr = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
+						     ui_vertex_ptr = PushStruct(&GameState->UIGraphicsMemoryArena, Vertex);	
+						     *ui_vertex_ptr = { x0, y1, cmd->r, cmd->g, cmd->b, cmd->a };
 
-							 ui_vertex_count += 6;
-							 
+						     ui_vertex_count += 6;
+
 						     break;
 					     }
 		}

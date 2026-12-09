@@ -66,34 +66,35 @@ v2 mouse_pre_pos;
 
 float ui_r, ui_g, ui_b;
 
-uint32_t MaxEnemies = 256;
+uint32_t MaxEnemies = 2;
 enemy_entity *Enemies;
 
 struct game_state
 {
-    // Memory sub-management
-    memory_arena WorldArena;
+	// Memory sub-management
+	memory_arena WorldArena;
 	memory_arena CommandBufferArena;
-	memory_arena GraphicsMemoryArena;
-	
-    float dt;
+	memory_arena WorldGraphicsMemoryArena;
+	memory_arena UIGraphicsMemoryArena;
 
-    // Camera and spatial tracking
-    //world_position CameraP;
+	float dt;
 
-    // Entity management
-    uint32 EntityCount;
-    //sim_entity Entities[256]; // Array of active entities (Player, Enemies, Projectiles)
+	// Camera and spatial tracking
+	//world_position CameraP;
 
-    // Specific entity indices for quick access
-    uint32 CameraFollowingEntityIndex;
+	// Entity management
+	uint32 EntityCount;
+	//sim_entity Entities[256]; // Array of active entities (Player, Enemies, Projectiles)
 
-    // Asset management pointers
-    //loaded_bitmap Background;
-    //loaded_bitmap HeroBitmap[4]; // For directional animations
-    
-    // Any other global game settings or flags
-    float TimeSinceStart;
+	// Specific entity indices for quick access
+	uint32 CameraFollowingEntityIndex;
+
+	// Asset management pointers
+	//loaded_bitmap Background;
+	//loaded_bitmap HeroBitmap[4]; // For directional animations
+
+	// Any other global game settings or flags
+	float TimeSinceStart;
 };
 
 #endif
