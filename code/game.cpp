@@ -1,6 +1,8 @@
 #include "game_world.h"
 
-	
+#define COMMAND_BUFFER_ARENA_SIZE	6996
+#define GRAPHICS_MEMORY_ARENA_SIZE	25200
+
 void InitGame(game_memory* GameMemory, float dt)
 {	
 	game_state *GameState = (game_state *)GameMemory->PermanentStorage;
@@ -12,10 +14,15 @@ void InitGame(game_memory* GameMemory, float dt)
 					GameMemory->PermanentStorageSize - sizeof(game_state),
 					(uint8_t *)GameMemory->PermanentStorage + sizeof(game_state));
 					
-	// Initialize the arena using the rest of the temporary storage
+	// Initialize the arena using the temporary storage
 	InitializeArena(&GameState->CommandBufferArena, 
-					GameMemory->TransientStorageSize - (sizeof(game_state) + GameMemory->PermanentStorageSize),
-					(uint8_t *)GameMemory->PermanentStorage + (sizeof(game_state) + GameMemory->PermanentStorageSize));
+					COMMAND_BUFFER_ARENA_SIZE,
+					(uint8_t *)GameMemory->PermanentStorage + GameMemory->PermanentStorageSize);
+	// Initialize the arena using the rest of the temporary storage
+	InitializeArena(&GameState->GraphicsMemoryArena, 
+					GRAPHICS_MEMORY_ARENA_SIZE,
+					(uint8_t *)GameMemory->PermanentStorage + GameMemory->PermanentStorageSize + COMMAND_BUFFER_ARENA_SIZE);
+					
 
 	// For a single object
 	Hero = PushStruct(&GameState->WorldArena, hero_entity);
@@ -70,6 +77,8 @@ void InitGame(game_memory* GameMemory, float dt)
 	
 	// for multiple objects
 	Enemies = PushArray(&GameState->WorldArena, MaxEnemies, enemy_entity);
+	
+	SDL_Log("Hero struct is %d bytes\nCamera struct is %d bytes\nEnemies total pushed %d bytes\n", sizeof(hero_entity), sizeof(camera), MaxEnemies * sizeof(enemy_entity));
 	
 	GameMemory->IsInitialized = true;
 
@@ -373,6 +382,8 @@ void build_render_frame(game_memory* Memory, float alpha)
 		
 		//CmdDrawMouse* ui_rect1 = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_MOUSE, CmdDrawMouse);
 		//*ui_rect1 = { 25.0f, 100.0f, 40.0f, 40.0f, ui_r, ui_g, ui_b, 1.0f };
+		
+		//SDL_Log("Command Buffer Arena pushed to offset %d\n", GameState->CommandBufferArena.Offset);
 	}
 }
 
