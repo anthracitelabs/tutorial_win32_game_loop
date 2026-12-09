@@ -28,8 +28,11 @@ typedef struct {
     float r, g, b, a;
 } Vertex;
 
-Vertex WorldVertices[MAX_WORLD_VERTEX_COUNT];
-Vertex UIVertices[MAX_UI_VERTEX_COUNT];
+Vertex* WorldVertices;
+Vertex* UIVertices;
+
+size_t world_vertex_count;
+size_t ui_vertex_count;
 
 static const char* vs_src =
     "#version 330 core\n"
