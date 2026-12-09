@@ -89,7 +89,10 @@ void gl_renderer_init() {
 	glBindVertexArray(r.vao);
 	glBindBuffer(GL_ARRAY_BUFFER, r.vbo);
 	glBufferData(GL_ARRAY_BUFFER, sizeof(Vertex) * (MAX_WORLD_VERTEX_COUNT + MAX_UI_VERTEX_COUNT), NULL, GL_DYNAMIC_DRAW);
-
+	
+	size_t totalGLBufferSize = sizeof(Vertex) * (MAX_WORLD_VERTEX_COUNT + MAX_UI_VERTEX_COUNT);
+	//SDL_Log("GL Buffer reserved %d bytes..", totalGLBufferSize);
+	
 	// offsetof is defined as a macro int stddef header: #define offsetof(type, member) ((size_t)&(((type *)0)->member))
 
 	// Position attribute (location = 0)
@@ -186,7 +189,7 @@ void gl_renderer_execute(game_memory* Memory) {
 
 		ptr += header->size;
 	}
-
+	
 	// Ready for draw calls
 	glBindVertexArray(r.vao);
 	glBindBuffer(GL_ARRAY_BUFFER, r.vbo);
@@ -207,6 +210,8 @@ void gl_renderer_execute(game_memory* Memory) {
 		glBufferSubData(GL_ARRAY_BUFFER, world_bytes, ui_bytes, UIVertices);
 	}
 
+	//SDL_Log("GL Buffer sub data world_bytes %d ui bytes %d...", world_bytes, ui_bytes);
+	
 	// 4. Draw Call 1: World Projection (starts at vertex index 0)
 	if (world_vertex_ptr > 0) {
 		glUniformMatrix4fv(MatrixID, 1, GL_FALSE, &myMVP.Elements[0]);
