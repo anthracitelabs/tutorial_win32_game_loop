@@ -74,6 +74,7 @@ struct game_state
     // Memory sub-management
     memory_arena WorldArena;
 	memory_arena CommandBufferArena;
+	memory_arena GraphicsMemoryArena;
 	
     float dt;
 
