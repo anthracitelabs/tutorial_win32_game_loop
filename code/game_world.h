@@ -28,9 +28,9 @@ uint8 World[ROW_TILE_COUNT][COLUMN_TILE_COUNT] = {
 	{1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
 	{1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
 	{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-	{1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-	{1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
 	{1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+	{1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+	{1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
 	{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
 };
 
@@ -87,21 +87,21 @@ const float EPS = 0.001f;
 
 void ResolveX(hero_entity* e, float dx) {
     if (dx == 0.0f) return;
-    e->box.x += dx;
+    e->box.center.x += dx;
 
-    int minTx = WorldToTileCol(e->box.x - e->box.halfW);			//Ensure WorldToTile uses std::floor(coord / tileSize)
-    int maxTx = WorldToTileCol(e->box.x + e->box.halfW);
-    int minTy = WorldToTileRow(e->box.y - e->box.halfH + EPS);
-    int maxTy = WorldToTileRow(e->box.y + e->box.halfH - EPS);
+    int minTx = WorldToTileCol(e->box.center.x - e->box.halfW);			//Ensure WorldToTile uses std::floor(coord / tileSize)
+    int maxTx = WorldToTileCol(e->box.center.x + e->box.halfW);
+    int minTy = WorldToTileRow(e->box.center.y - e->box.halfH + EPS);
+    int maxTy = WorldToTileRow(e->box.center.y + e->box.halfH - EPS);
 
     for (int ty = minTy; ty <= maxTy; ++ty) {
         for (int tx = minTx; tx <= maxTx; ++tx) {
             if (GetTile(ty, tx) != 1) continue;
 
             if (dx > 0.0f) { // Moving right -> snap to tile left edge
-                e->box.x = TileLeft(tx) - e->box.halfW;
+                e->box.center.x = TileLeft(tx) - e->box.halfW;
             } else {         // Moving left -> snap to tile right edge
-                e->box.x = TileRight(tx) + e->box.halfW;
+                e->box.center.x = TileRight(tx) + e->box.halfW;
             }
             e->V.x = 0.0f;
             return;
@@ -111,13 +111,13 @@ void ResolveX(hero_entity* e, float dx) {
 
 void ResolveY(hero_entity* e, float dy) {
     if (dy == 0.0f) return;
-    float prevBottom = e->box.y + e->box.halfH; // Assuming +Y is down
-    e->box.y += dy;
+    float prevBottom = e->box.center.y + e->box.halfH; // Assuming +Y is down
+    e->box.center.y += dy;
 
-    int minTx = WorldToTileCol(e->box.x - e->box.halfW + EPS);
-    int maxTx = WorldToTileCol(e->box.x + e->box.halfW - EPS);
-    int minTy = WorldToTileRow(e->box.y - e->box.halfH);
-    int maxTy = WorldToTileRow(e->box.y + e->box.halfH);
+    int minTx = WorldToTileCol(e->box.center.x - e->box.halfW + EPS);
+    int maxTx = WorldToTileCol(e->box.center.x + e->box.halfW - EPS);
+    int minTy = WorldToTileRow(e->box.center.y - e->box.halfH);
+    int maxTy = WorldToTileRow(e->box.center.y + e->box.halfH);
 
     for (int ty = minTy; ty <= maxTy; ++ty) {
         for (int tx = minTx; tx <= maxTx; ++tx) {
@@ -131,10 +131,10 @@ void ResolveY(hero_entity* e, float dy) {
             }
 
             if (dy > 0.0f) { // Falling -> land on tile top
-                e->box.y = TileTop(ty) - e->box.halfH;
+                e->box.center.y = TileTop(ty) - e->box.halfH;
                 e->onGround = true;
             } else {         // Jumping -> bonk tile bottom
-                e->box.y = TileBottom(ty) + e->box.halfH;
+                e->box.center.y = TileBottom(ty) + e->box.halfH;
             }
             e->V.y = 0.0f;
             return;
