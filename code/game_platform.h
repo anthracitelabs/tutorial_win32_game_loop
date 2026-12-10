@@ -116,7 +116,7 @@ typedef struct {
 } CmdCamera;
 
 
-void cmd_buffer_reset(memory_arena *Arena) {
+void ResetArena(memory_arena *Arena) {
     Arena->Offset = 0;
 }
 
