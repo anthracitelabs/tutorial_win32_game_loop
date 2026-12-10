@@ -124,7 +124,9 @@ void gl_renderer_execute(game_memory* Memory) {
 
 	Vertex* world_vertex_ptr = WorldVertices;
 	Vertex* ui_vertex_ptr = UIVertices;
-
+	ResetArena(&GameState->WorldGraphicsMemoryArena);
+	ResetArena(&GameState->UIGraphicsMemoryArena);
+	
 	while (ptr < end) {
 		uintptr_t raw_addr = (uintptr_t)ptr;
 		ptr = (const uint8_t*)((raw_addr + 7) & ~((uintptr_t)7));
