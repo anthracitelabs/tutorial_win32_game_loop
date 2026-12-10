@@ -335,7 +335,7 @@ void build_render_frame(game_memory* Memory, float alpha)
 	{	
 		game_state *GameState = (game_state *)Memory->PermanentStorage;
 		
-		cmd_buffer_reset(&GameState->CommandBufferArena);
+		ResetArena(&GameState->CommandBufferArena);
 
 		CmdClear* clear = CMD_PUSH(&GameState->CommandBufferArena, CMD_CLEAR, CmdClear);
 		*clear = { 0.1f, 0.1f, 0.15f, 1.0f };
