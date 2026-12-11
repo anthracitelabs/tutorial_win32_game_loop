@@ -45,14 +45,45 @@
 
 
 
-
-
-
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb/stb_image.h"
 
 
 
 static bool GlobalRunning;
 
+
+PLATFORM_READ_PNG(stbReadPNGFile)
+{
+	png_contents Result = {};
+    
+	// OpenGL's texture origin (0,0) is bottom-left, whereas images are stored top-left.
+    // Set to true if your UV math expects bottom-left origin; false for top-left pixel UVs.
+    stbi_set_flip_vertically_on_load(false);
+
+    int width, height, channels_in_file;
+	int desired_channels = 4; // Force RGBA (4 bytes per pixel)
+    Result.Contents = stbi_load(FileName, &width, &height, &channels_in_file, desired_channels);
+    if (!Result.Contents) {
+        // Handle error (e.g., check stbi_failure_reason())
+		SDL_Log("Loading texture png failed!");
+        return {0, NULL};
+    }
+    
+	Result.ContentsSize = (size_t)width * height * desired_channels;
+	Result.width = width;
+	Result.height = height;
+	
+	SDL_Log("Loaded PNG file with size %d\n", Result.ContentsSize);
+	
+    return Result;
+}
+
+PLATFORM_FREE_PNG(stbFreePNGMemory)
+{
+	SDL_Log("Free stb memory reserved for PNG..");
+	stbi_image_free(Data);
+}
 
 int main(int argc, char* argv[]) 
 {
@@ -118,8 +149,8 @@ int main(int argc, char* argv[])
 	// GAME MEMORY ALLOCATION SECTION
 	// ------------------------------------
 	game_memory GameMemory = {};
-	GameMemory.PermanentStorageSize = 7320 + sizeof(game_state);
-	GameMemory.TransientStorageSize = 32196;
+	GameMemory.PermanentStorageSize = WorldArenaSize() + sizeof(game_state);
+	GameMemory.TransientStorageSize = CommandBufferArenaSize() + WorldGraphicsArenaSize() + UIGraphicsArenaSize();
 
 	// Calculate total size needed
 	uint64 TotalSize = GameMemory.PermanentStorageSize + GameMemory.TransientStorageSize;
@@ -141,6 +172,9 @@ int main(int argc, char* argv[])
 	{
 		// Handle memory allocation failure
 	}
+	
+	GameMemory.ReadPNG = stbReadPNGFile;
+	GameMemory.FreePNG = stbFreePNGMemory;
 	
 	GameMemory.IsInitialized = true;
 		
