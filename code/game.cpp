@@ -1,33 +1,32 @@
 #include "game_world.h"
 
-#define COMMAND_BUFFER_ARENA_SIZE	6996
-#define WORLD_GRAPHICS_MEMORY_ARENA_SIZE	25056
-#define UI_GRAPHICS_MEMORY_ARENA_SIZE	144
+
 
 void InitGame(game_memory* GameMemory, float dt)
 {	
 	game_state *GameState = (game_state *)GameMemory->PermanentStorage;
-
+	
 	GameState->dt = dt;
-
+	
 	// Initialize the arena using the rest of the permanent storage
 	InitializeArena(&GameState->WorldArena, 
-			GameMemory->PermanentStorageSize - sizeof(game_state),
-			(uint8_t *)GameMemory->PermanentStorage + sizeof(game_state));
-
+					GameMemory->PermanentStorageSize - sizeof(game_state),
+					(uint8_t *)GameMemory->PermanentStorage + sizeof(game_state));
+					
 	// Initialize the arena using the temporary storage
 	InitializeArena(&GameState->CommandBufferArena, 
-			COMMAND_BUFFER_ARENA_SIZE,
-			(uint8_t *)GameMemory->PermanentStorage + GameMemory->PermanentStorageSize);
+					CommandBufferArenaSize(),
+					(uint8_t *)GameMemory->PermanentStorage + GameMemory->PermanentStorageSize);
+	
 	// Initialize the arena using the rest of the temporary storage
 	InitializeArena(&GameState->WorldGraphicsMemoryArena, 
 			WORLD_GRAPHICS_MEMORY_ARENA_SIZE,
-			(uint8_t *)GameMemory->PermanentStorage + GameMemory->PermanentStorageSize + COMMAND_BUFFER_ARENA_SIZE);
+			(uint8_t *)GameMemory->PermanentStorage + GameMemory->PermanentStorageSize + CommandBufferArenaSize());
 
 	InitializeArena(&GameState->UIGraphicsMemoryArena, 
 			UI_GRAPHICS_MEMORY_ARENA_SIZE,
-			(uint8_t *)GameMemory->PermanentStorage + GameMemory->PermanentStorageSize + COMMAND_BUFFER_ARENA_SIZE + WORLD_GRAPHICS_MEMORY_ARENA_SIZE);
-
+			(uint8_t *)GameMemory->PermanentStorage + GameMemory->PermanentStorageSize + CommandBufferArenaSize() + WORLD_GRAPHICS_MEMORY_ARENA_SIZE);
+	
 	// For a single object
 	Hero = PushStruct(&GameState->WorldArena, hero_entity);
 	Hero->Health = 100;
@@ -35,42 +34,42 @@ void InitGame(game_memory* GameMemory, float dt)
 	Hero->box.center.y = 37.0f;
 	Hero->box.center.x = Hero->box.center.x;
 	Hero->box.center.y = Hero->box.center.y;
-	Hero->box.halfW = 1.0;
-	Hero->box.halfH = 1.0;
+	Hero->box.halfW = 10.0;
+	Hero->box.halfH = 10.0;
 	Hero->pre_pos.x = Hero->box.center.x;
 	Hero->pre_pos.y = Hero->box.center.y;
 	Hero->V.x = 0.0f;
 	Hero->V.y = 0.0f;
 	Hero->onGround = true;
-
-
+	
+	
 	Hero->jumpHeight = 7.0f;
 	Hero->moveSpeed = 20.0f;           // v_x
 	Hero->horizontalAcceleration = 100.0f;
-	Hero->horizontalDeceleration = 500.0f;
+    Hero->horizontalDeceleration = 500.0f;
 	Hero->distanceToPeak = 10.0f;      // x_jump (horizontal distance of first half to the apex, where the jump occurs)
-	Hero->distanceFromPeak = 10.0f;    // x_fall (horizontal distance of second half where falling happens)
-
+    Hero->distanceFromPeak = 10.0f;    // x_fall (horizontal distance of second half where falling happens)
+    
 	// BEWARE! This causes the max height to be passed as it messes with gravity around the peak section of jump curve 
 	Hero->apexThreshold = 0.5f;
-	Hero->apexGravityMultiplier = 0.1f;
-
-	Hero->timeToPeak =  Hero->distanceToPeak / Hero->moveSpeed;
-	Hero->timeToFall =  Hero->distanceFromPeak / Hero->moveSpeed;
-	Hero->maxFallSpeed = 15.0f;     
+    Hero->apexGravityMultiplier = 0.1f;
+	
+    Hero->timeToPeak =  Hero->distanceToPeak / Hero->moveSpeed;
+    Hero->timeToFall =  Hero->distanceFromPeak / Hero->moveSpeed;
+    Hero->maxFallSpeed = 15.0f;     
 	// Derived directly from time metrics (+Y is DOWN)
 	Hero->initialJumpVelocity = (-2.0f * Hero->jumpHeight) / Hero->timeToPeak;
 	Hero->ascentGravity       = ( 2.0f * Hero->jumpHeight) / (Hero->timeToPeak * Hero->timeToPeak);
 	Hero->descentGravity      = ( 2.0f * Hero->jumpHeight) / (Hero->timeToFall * Hero->timeToFall);
 	// Steeper positive gravity when button is released early
 	Hero->earlyReleaseGravity = Hero->ascentGravity * 2.5f;
-
+	
 	Hero->coyoteTimer = 0.0f;
 	Hero->coyoteTimerDuration = 0.9f;
 	Hero->jumpBufferTimer = 0.0f;
 	Hero->jumpBufferTimerDuration = 0.1f;
-
-
+	
+	
 	Camera = PushStruct(&GameState->WorldArena, camera);
 	Camera->pos.x = 3.0f;
 	Camera->pos.y = 3.0f;
@@ -78,17 +77,30 @@ void InitGame(game_memory* GameMemory, float dt)
 	Camera->pre_pos.x = Camera->pos.x;
 	Camera->pre_pos.y = Camera->pos.y;
 	Camera->pre_pos.z = Camera->pos.z;
-
+	
 	// for multiple objects
 	Enemies = PushArray(&GameState->WorldArena, MaxEnemies, enemy_entity);
-
+	
 	SDL_Log("Hero struct is %d bytes\nCamera struct is %d bytes\nEnemies total pushed %d bytes\n", sizeof(hero_entity), sizeof(camera), MaxEnemies * sizeof(enemy_entity));
-
+	
 	GameMemory->IsInitialized = true;
 
 	ui_r = 0.3f;	
 	ui_g = 0.3f;	
 	ui_b = 0.3f;	
+	
+	GameState->Image = PushStruct(&GameState->WorldArena, png_contents);
+	png_contents temp = GameMemory->ReadPNG("assets/spritesheet.png");
+	GameState->Image->Contents = temp.Contents;
+	GameState->Image->ContentsSize = temp.ContentsSize;
+	GameState->Image->width = temp.width;
+	GameState->Image->height = temp.height;
+	// TODO Contents should be copied to memory arena!!!!
+	
+	/*if(Image.Contents)
+	{
+		GameMemory->FreePNG((unsigned char*)temp.Contents);
+	}*/
 }
 
 /* 	• Higher decel than accel: Makes stopping feel crisp while keeping startup smooth.
@@ -311,8 +323,8 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		if(Hero->onGround) 
 		{
 			Hero->r = 1.0f;
-			Hero->g = 0.0f;
-			Hero->b = 0.0f;
+			Hero->g = 1.0f;
+			Hero->b = 1.0f;
 		}
 		else
 		{
