@@ -94,28 +94,69 @@ void gl_renderer_init(game_memory* Memory)
 
 	glBindVertexArray(r.vao);
 	glBindBuffer(GL_ARRAY_BUFFER, r.vbo);
-	glBufferData(GL_ARRAY_BUFFER, sizeof(Vertex) * (MAX_WORLD_VERTEX_COUNT + MAX_UI_VERTEX_COUNT), NULL, GL_DYNAMIC_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(Vertex) * ((MAX_WORLD_RECTANGLE_COUNT + MAX_UI_RECTANGLE_COUNT) * VERTEX_COUNT_IN_RECTANGLE), NULL, GL_DYNAMIC_DRAW);
 	
-	size_t totalGLBufferSize = sizeof(Vertex) * (MAX_WORLD_VERTEX_COUNT + MAX_UI_VERTEX_COUNT);
+	//size_t totalGLBufferSize = sizeof(Vertex) * (MAX_WORLD_VERTEX_COUNT + MAX_UI_VERTEX_COUNT);
 	//SDL_Log("GL Buffer reserved %d bytes..", totalGLBufferSize);
 	
 	// offsetof is defined as a macro int stddef header: #define offsetof(type, member) ((size_t)&(((type *)0)->member))
 
 	// Position attribute (location = 0)
-	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, x));
 	glEnableVertexAttribArray(0);
-
-	// Color attribute (location = 1)
-	glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, r));
+	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, x));
+	
+	// Texture attribute (location = 1)
 	glEnableVertexAttribArray(1);
-
+	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, u));
+	
+	// Color attribute (location = 2)
+	glEnableVertexAttribArray(2);
+	glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, r));
+	
 	glBindVertexArray(0);
+	
+	
+	//////// LOAD SPRITE SHEET ////////////////////
+	///////////////////////////////////////////////
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    glGenTextures(1, &r.textureID);
+    glBindTexture(GL_TEXTURE_2D, r.textureID);
+
+    // Prevent texture bleeding at sprite borders
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    // Crisp pixel art filtering (use GL_LINEAR if using smooth/sharp-bilinear shaders)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+    // Upload pixel data to GPU
+    glTexImage2D(
+        GL_TEXTURE_2D,
+        0,                // Mipmap level
+        GL_RGBA8,         // Internal GPU format
+        GameState->Image->width,
+        GameState->Image->height,
+        0,                // Border (must be 0)
+        GL_RGBA,          // Source data format
+        GL_UNSIGNED_BYTE, // Source data type
+        (unsigned char *)GameState->Image->Contents
+    );
+	
+	glUseProgram(r.shader_program);
+	GLint samplerLoc = glGetUniformLocation(r.shader_program, "uSpriteSheet");
+	glUniform1i(samplerLoc, 0); // Tell the shader to read from GL_TEXTURE0
+
 }
 
-void gl_renderer_execute(game_memory* Memory) {
+void gl_renderer_execute(game_memory* Memory) 
+{
 	glUseProgram(r.shader_program);
-	glBindVertexArray(r.vao);
-	glBindBuffer(GL_ARRAY_BUFFER, r.vbo);
+	
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, r.textureID);
 
 	game_state *GameState = (game_state *)Memory->PermanentStorage;
 
@@ -166,20 +207,19 @@ void gl_renderer_execute(game_memory* Memory) {
 
 							 // Build 2 triangles (6 vertices)
 							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
-							 *world_vertex_ptr = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr = { x0, y0, 0.0f, 1.0f, cmd->r, cmd->g, cmd->b, cmd->a };
 							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
-							 *world_vertex_ptr = { x1, y0, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr = { x1, y0, 1.0f, 1.0f, cmd->r, cmd->g, cmd->b, cmd->a };
 							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
-							 *world_vertex_ptr = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr = { x1, y1, 1.0f, 0.0f, cmd->r, cmd->g, cmd->b, cmd->a };
 							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
-							 *world_vertex_ptr = { x0, y0, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr = { x0, y0, 0.0f, 1.0f, cmd->r, cmd->g, cmd->b, cmd->a };
 							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
-							 *world_vertex_ptr = { x1, y1, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr = { x1, y1, 1.0f, 0.0f, cmd->r, cmd->g, cmd->b, cmd->a };
 							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
-							 *world_vertex_ptr = { x0, y1, cmd->r, cmd->g, cmd->b, cmd->a };
-							
+							 *world_vertex_ptr = { x0, y1, 0.0f, 0.0f, cmd->r, cmd->g, cmd->b, cmd->a };
 							 world_vertex_count += 6;
-
+							 
 							 break;
 						 }
 			case CMD_DRAW_MOUSE: {
@@ -205,8 +245,8 @@ void gl_renderer_execute(game_memory* Memory) {
 						     ui_vertex_ptr = PushStruct(&GameState->UIGraphicsMemoryArena, Vertex);	
 						     *ui_vertex_ptr = { x0, y1, cmd->r, cmd->g, cmd->b, cmd->a };
 
-						     ui_vertex_count += 6;
-
+							 ui_vertex_count += 6;
+							 
 						     break;
 					     }
 		}
