@@ -24,6 +24,24 @@ typedef int32                b32; // Used explicitly for boolean values (padded 
 #define Assert(Expression)
 #endif
 
+struct png_contents
+{
+	uint32 ContentsSize;
+	void* Contents;
+	int width, height;
+};
+
+#define PLATFORM_READ_PNG(name) png_contents name(char *FileName)
+typedef PLATFORM_READ_PNG(read_PNG_contents);
+
+#define PLATFORM_FREE_PNG(name) void name(unsigned char *Data)
+typedef PLATFORM_FREE_PNG(free_stb_memory);
+/*
+#define PLATFORM_WRITE_ENTIRE_FILE(name) bool32 name(char *Filename, uint32 MemorySize, void *Memory)
+typedef PLATFORM_WRITE_ENTIRE_FILE(platform_write_entire_file);*/
+
+
+
 struct game_memory
 {
     bool IsInitialized;
@@ -33,6 +51,9 @@ struct game_memory
 
     uint64 TransientStorageSize;
     void *TransientStorage; // Must be cleared to zero at startup
+	
+	read_PNG_contents *ReadPNG; 
+	free_stb_memory *FreePNG;
 };
 
 #define PushStruct(Arena, type) (type *)PushSize_(Arena, sizeof(type))
@@ -71,20 +92,6 @@ void InitializeArena(memory_arena *Arena, size_t Size, void *Base)
     Arena->Offset = 0;
 }
 
-void *PushSize_(memory_arena *Arena, size_t Size)
-{
-    // Ensure you don't run out of memory
-    Assert((Arena->Offset + Size) <= Arena->Capacity);
-    
-    // Grab the pointer to the start of this specific allocation
-    void *Result = Arena->Buffer + Arena->Offset;
-    
-    // Move the pointer forward for the next allocation
-    Arena->Offset += Size;
-    
-    return(Result);
-}
-
 typedef enum {
 	CMD_CLEAR = 1,
 	CMD_DRAW_RECTANGLE, 
@@ -120,6 +127,23 @@ void ResetArena(memory_arena *Arena) {
     Arena->Offset = 0;
 }
 
+void *PushSize_(memory_arena *Arena, size_t Size)
+{
+	// Alignment must be a power of two (e.g., 4, 8, 16, 32)
+	size_t aligned_offset = (Arena->Offset + 7) & ~((size_t)7);
+
+    // Ensure you don't run out of memory
+    Assert((aligned_offset + Size) <= Arena->Capacity);
+    
+    // Grab the pointer to the start of this specific allocation
+    void *Result = Arena->Buffer + aligned_offset;
+    
+    // Move the pointer forward for the next allocation
+    Arena->Offset = aligned_offset + Size;
+    
+    return(Result);
+}
+
 // Core allocation function: writes header and returns pointer to payload
 void* cmd_buffer_push_raw(memory_arena *Arena, uint16_t type, size_t payload_size) {
     // Align current offset to an 8-byte boundary
@@ -135,7 +159,6 @@ void* cmd_buffer_push_raw(memory_arena *Arena, uint16_t type, size_t payload_siz
 
     Arena->Offset = aligned_offset + total_size;
 	
-	//SDL_Log("Command Arena: Capacity=%d Offset=%d", Arena->Capacity, Arena->Offset);
     // Return memory address immediately following the header
     return (void*)(header + 1);
 }
