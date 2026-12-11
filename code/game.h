@@ -22,31 +22,34 @@ struct hero_entity
 	int Health;
 	float r, g, b;
 
-    v2 V;              // Velocity
-    bool onGround;  // Set by your tilemap/collision solver
-    
+	v2 V;              // Velocity
+	bool onGround;  // Set by your tilemap/collision solver
+
 	float jumpHeight;          // h (positive magnitude, e.g., 112.0f pixels)
 	float distanceToPeak;      // x_h (e.g., 4.0 tiles)
-    float distanceFromPeak;    // x_fall (e.g., 2.5 tiles - shorter = faster fall)
-    float moveSpeed;           // v_x
-    float timeToPeak;          // t_h (e.g., 0.35f seconds)
-    float timeToFall;          // t_fall (e.g., 0.22f seconds - shorter = snappier fall)
-    float maxFallSpeed;        // Terminal velocity cap (e.g., 900.0f px/s)
+	float distanceFromPeak;    // x_fall (e.g., 2.5 tiles - shorter = faster fall)
+	float moveSpeed;           // v_x
+	float timeToPeak;          // t_h (e.g., 0.35f seconds)
+	float timeToFall;          // t_fall (e.g., 0.22f seconds - shorter = snappier fall)
+	float maxFallSpeed;        // Terminal velocity cap (e.g., 900.0f px/s)
 	float apexThreshold;
-    float apexGravityMultiplier;
-	
+	float apexGravityMultiplier;
+
 	float coyoteTimer;
 	float coyoteTimerDuration;
 	float jumpBufferTimer;
 	float jumpBufferTimerDuration;
-	
+
 	float horizontalAcceleration;
-    float horizontalDeceleration; 
-	
+	float horizontalDeceleration; 
+
 	float initialJumpVelocity;
-    float ascentGravity;
-    float descentGravity;
-    float earlyReleaseGravity;
+	float ascentGravity;
+	float descentGravity;
+	float earlyReleaseGravity;
+	
+	size_t FRAME;
+	float frameTimeTracker;
 };
 
 struct enemy_entity
@@ -63,6 +66,7 @@ struct camera
 	v3 pos;
 };
 
+
 hero_entity *Hero;
 camera *Camera;
 v2 mouse_pos;
@@ -76,7 +80,7 @@ enemy_entity *Enemies;
 // TODO: not relieable due to alignment issue
 size_t WorldArenaSize()
 {
-	return (sizeof(hero_entity) + MaxEnemies * sizeof(enemy_entity) + sizeof(camera) + sizeof(png_contents));
+	return (sizeof(hero_entity) + MaxEnemies * sizeof(enemy_entity) + sizeof(camera) + sizeof(png_contents) + 8 * sizeof(frame));
 }
 
 size_t CommandBufferArenaSize()
@@ -101,32 +105,33 @@ size_t CommandBufferArenaSize()
 
 struct game_state
 {
-    // Memory sub-management
-    memory_arena WorldArena;
+	// Memory sub-management
+	memory_arena WorldArena;
 	memory_arena CommandBufferArena;
 	memory_arena WorldGraphicsMemoryArena;
 	memory_arena UIGraphicsMemoryArena;
-	
-    float dt;
 
-    // Camera and spatial tracking
-    //world_position CameraP;
+	float dt;
 
-    // Entity management
-    uint32 EntityCount;
-    //sim_entity Entities[256]; // Array of active entities (Player, Enemies, Projectiles)
+	// Camera and spatial tracking
+	//world_position CameraP;
 
-    // Specific entity indices for quick access
-    uint32 CameraFollowingEntityIndex;
+	// Entity management
+	uint32 EntityCount;
+	//sim_entity Entities[256]; // Array of active entities (Player, Enemies, Projectiles)
 
-    // Asset management pointers
-    //loaded_bitmap Background;
-    //loaded_bitmap HeroBitmap[4]; // For directional animations
-    
-    // Any other global game settings or flags
-    float TimeSinceStart;
-	
+	// Specific entity indices for quick access
+	uint32 CameraFollowingEntityIndex;
+
+	// Asset management pointers
+	//loaded_bitmap Background;
+	//loaded_bitmap HeroBitmap[4]; // For directional animations
+
+	// Any other global game settings or flags
+	float TimeSinceStart;
+
 	png_contents *Image;
+	frame *Frames;
 };
 
 #endif

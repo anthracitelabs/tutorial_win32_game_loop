@@ -201,23 +201,28 @@ void gl_renderer_execute(game_memory* Memory)
 							 float x1 = cmd->x + cmd->w;
 							 float y1 = cmd->y + cmd->h;
 
+							 float tex_ulx = cmd->Frame.x / (float)GameState->Image->width; 
+							 float tex_uly = cmd->Frame.y / (float)GameState->Image->height;
+							 float tex_lrx = (cmd->Frame.x + cmd->Frame.w) / (float)GameState->Image->width;
+							 float tex_lry = (cmd->Frame.y + cmd->Frame.h) / (float)GameState->Image->height;
+							  
 							 // Send our transformation to the currently bound shader, in the "MVP" uniform
 							 // This is done in the main loop since each model will have a different MVP matrix (At least for the M part)
 							 //glUniformMatrix4fv(MatrixID, 1, GL_FALSE, &myMVP.Elements[0]);
 
 							 // Build 2 triangles (6 vertices)
 							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
-							 *world_vertex_ptr = { x0, y0, 0.0f, 1.0f, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr = { x0, y0, tex_ulx, tex_lry, cmd->r, cmd->g, cmd->b, cmd->a };
 							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
-							 *world_vertex_ptr = { x1, y0, 1.0f, 1.0f, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr = { x1, y0, tex_lrx, tex_lry, cmd->r, cmd->g, cmd->b, cmd->a };
 							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
-							 *world_vertex_ptr = { x1, y1, 1.0f, 0.0f, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr = { x1, y1, tex_lrx, tex_uly, cmd->r, cmd->g, cmd->b, cmd->a };
 							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
-							 *world_vertex_ptr = { x0, y0, 0.0f, 1.0f, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr = { x0, y0, tex_ulx, tex_lry, cmd->r, cmd->g, cmd->b, cmd->a };
 							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
-							 *world_vertex_ptr = { x1, y1, 1.0f, 0.0f, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr = { x1, y1, tex_lrx, tex_uly, cmd->r, cmd->g, cmd->b, cmd->a };
 							 world_vertex_ptr = PushStruct(&GameState->WorldGraphicsMemoryArena, Vertex);	
-							 *world_vertex_ptr = { x0, y1, 0.0f, 0.0f, cmd->r, cmd->g, cmd->b, cmd->a };
+							 *world_vertex_ptr = { x0, y1, tex_ulx, tex_uly, cmd->r, cmd->g, cmd->b, cmd->a };
 							 world_vertex_count += 6;
 							 
 							 break;

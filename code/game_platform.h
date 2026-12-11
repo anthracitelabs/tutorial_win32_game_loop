@@ -92,6 +92,12 @@ void InitializeArena(memory_arena *Arena, size_t Size, void *Base)
     Arena->Offset = 0;
 }
 
+struct frame
+{
+	int x, y;
+	int w, h;
+};
+
 typedef enum {
 	CMD_CLEAR = 1,
 	CMD_DRAW_RECTANGLE, 
@@ -109,8 +115,9 @@ typedef struct {
 } CmdClear;
 
 typedef struct {
-    float x, y, w, h;
-    float r, g, b, a;
+	float x, y, w, h;
+	frame Frame;
+	float r, g, b, a;
 } CmdDrawRectangle;
 
 typedef struct {

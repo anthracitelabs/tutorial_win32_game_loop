@@ -243,7 +243,7 @@ int main(int argc, char* argv[])
 
 		const float alpha = accumulator / dt;
 
-		build_render_frame(&GameMemory, alpha);
+		build_render_frame(&GameMemory, alpha, elapsedTime);
 
 		//printf("\racc = %.2f vel = %.2f x = %.2f y = %.2f", state.a, state.v, state.x, state.y);
 		
