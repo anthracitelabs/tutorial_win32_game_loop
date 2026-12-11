@@ -3,6 +3,10 @@
 
 #include "game_platform.h"
 
+//#define WORLD_ARENA_SIZE	7320
+//#define COMMAND_BUFFER_ARENA_SIZE	6996
+#define WORLD_GRAPHICS_MEMORY_ARENA_SIZE	100000
+#define UI_GRAPHICS_MEMORY_ARENA_SIZE	144
 
 
 struct AABB {
@@ -69,32 +73,60 @@ float ui_r, ui_g, ui_b;
 uint32_t MaxEnemies = 2;
 enemy_entity *Enemies;
 
+// TODO: not relieable due to alignment issue
+size_t WorldArenaSize()
+{
+	return (sizeof(hero_entity) + MaxEnemies * sizeof(enemy_entity) + sizeof(camera) + sizeof(png_contents));
+}
+
+size_t CommandBufferArenaSize()
+{
+	/*
+	1 CmdDrawRectangle Hero
+	136 CmdDrawRectangle Tiles
+	1 CmdCamera
+	1 CmdClear
+	*/
+	size_t CmdDrawRectangle_count = 1000;
+	size_t CmdCamera_count = 1;
+	size_t CmdClear_count = 1;
+	
+	return (
+		(CmdDrawRectangle_count + CmdCamera_count + CmdClear_count) * sizeof(CmdHeader) + CmdDrawRectangle_count * 4 + // alignment!!!!
+		(CmdDrawRectangle_count * sizeof(CmdDrawRectangle)) + 
+		(CmdCamera_count * sizeof(CmdCamera)) + 
+		(CmdClear_count * sizeof(CmdClear))
+		);
+}
+
 struct game_state
 {
-	// Memory sub-management
-	memory_arena WorldArena;
+    // Memory sub-management
+    memory_arena WorldArena;
 	memory_arena CommandBufferArena;
 	memory_arena WorldGraphicsMemoryArena;
 	memory_arena UIGraphicsMemoryArena;
+	
+    float dt;
 
-	float dt;
+    // Camera and spatial tracking
+    //world_position CameraP;
 
-	// Camera and spatial tracking
-	//world_position CameraP;
+    // Entity management
+    uint32 EntityCount;
+    //sim_entity Entities[256]; // Array of active entities (Player, Enemies, Projectiles)
 
-	// Entity management
-	uint32 EntityCount;
-	//sim_entity Entities[256]; // Array of active entities (Player, Enemies, Projectiles)
+    // Specific entity indices for quick access
+    uint32 CameraFollowingEntityIndex;
 
-	// Specific entity indices for quick access
-	uint32 CameraFollowingEntityIndex;
-
-	// Asset management pointers
-	//loaded_bitmap Background;
-	//loaded_bitmap HeroBitmap[4]; // For directional animations
-
-	// Any other global game settings or flags
-	float TimeSinceStart;
+    // Asset management pointers
+    //loaded_bitmap Background;
+    //loaded_bitmap HeroBitmap[4]; // For directional animations
+    
+    // Any other global game settings or flags
+    float TimeSinceStart;
+	
+	png_contents *Image;
 };
 
 #endif
