@@ -1,16 +1,5 @@
 ## Handling Animation
 
-
-Evaluating States (Priority Order)
-
-Evaluate animation states at the end of your physics/movement update using a strict priority hierarchy so states don't fight each other:
-1. Action / Locked States (Highest priority — e.g., Hurt, Attack, Dash)
-	> Stay in this state until anim->finished == true.
-2. Airborne States (e.g., Rising vs. Falling)
-	> Checked via !entity->isGrounded and vertical velocity vel.y.
-3. Grounded Locomotion (Lowest priority — e.g., Run vs. Idle)
-	> Checked via horizontal speed fabsf(vel.x) > threshold
-
 Run your entity update in this exact sequence:
 1. Read Input (capture jump, attack, horizontal movement)
 2. Integrate Physics & Move (apply gravity, velocity, coyote time, jump buffer)
@@ -21,6 +10,15 @@ Run your entity update in this exact sequence:
 
 Keep gameplay code focused on setting state flags (isAttacking, isHurt, vel, isGrounded), and let one function decide which animation plays:
 
+<b>Evaluating States (Priority Order)</b>
+
+Evaluate animation states at the end of your physics/movement update using a strict priority hierarchy so states don't fight each other:
+1. Action / Locked States (Highest priority — e.g., Hurt, Attack, Dash)
+	> Stay in this state until anim->finished == true.
+2. Airborne States (e.g., Rising vs. Falling)
+	> Checked via !entity->isGrounded and vertical velocity vel.y.
+3. Grounded Locomotion (Lowest priority — e.g., Run vs. Idle)
+	> Checked via horizontal speed fabsf(vel.x) > threshold
 
 ### Handling Edge-Case Restarts (forceRestart = true)
 
