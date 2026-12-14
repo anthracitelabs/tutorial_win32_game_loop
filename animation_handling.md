@@ -49,32 +49,6 @@ struct Animator {
     bool finished;       // True if non-looping clip reached the end
 };
 
-void UpdateAnimator(Animator* anim, const AnimationClip* clips, float dt) {
-    const AnimationClip& clip = clips[anim->currentClipID];
-
-    if (anim->finished || clip.frameCount <= 1) {
-        return;
-    }
-
-    anim->timer += dt;
-
-    while (anim->timer >= clip.frameDuration) {
-        anim->timer -= clip.frameDuration;
-        anim->currentFrame++;
-
-        if (anim->currentFrame >= clip.frameCount) {
-            if (clip.loop) {
-                anim->currentFrame = 0;
-            } else {
-                anim->currentFrame = clip.frameCount - 1;
-                anim->finished = true;
-                anim->timer = 0.0f;
-                break;
-            }
-        }
-    }
-}
-
 void PlayAnimation(Animator* anim, int newClipID, bool forceRestart = false) {
     if (anim->currentClipID == newClipID && !forceRestart) {
         return;
@@ -86,7 +60,9 @@ void PlayAnimation(Animator* anim, int newClipID, bool forceRestart = false) {
     anim->finished = false;
 }
 
-
+/*
+* Select Animation (PlayAnimation) (read final entity flags and velocities to pick the clip)
+*/
 void UpdatePlayerAnimation(Player* player) {
     // 1. Highest priority: locked action states
     if (player->isHurt) {
@@ -123,13 +99,41 @@ void UpdatePlayerAnimation(Player* player) {
     }
 }
 
+/*
+ * Advance Frame Timer (UpdateAnimator) (increment timer by dt and step currentFrame)
+ */
+void UpdateAnimator(Animator* anim, const AnimationClip* clips, float dt) {
+    const AnimationClip& clip = clips[anim->currentClipID];
+
+    if (anim->finished || clip.frameCount <= 1) {
+        return;
+    }
+
+    anim->timer += dt;
+
+    while (anim->timer >= clip.frameDuration) {
+        anim->timer -= clip.frameDuration;
+        anim->currentFrame++;
+
+        if (anim->currentFrame >= clip.frameCount) {
+            if (clip.loop) {
+                anim->currentFrame = 0;
+            } else {
+                anim->currentFrame = clip.frameCount - 1;
+                anim->finished = true;
+                anim->timer = 0.0f;
+                break;
+            }
+        }
+    }
+}
 
 void FixedUpdate(GameState* state, float dt) {
     ProcessPlayerInput(&state->player);
     MoveAndCollidePlayer(&state->player, &state->tilemap, dt);
 
-    UpdatePlayerAnimation(&state->player);
-    UpdateAnimator(&state->player.anim, state->clips, dt);
+    UpdatePlayerAnimation(&state->player); // Select Animation (read final entity flags and velocities to pick the clip)
+    UpdateAnimator(&state->player.anim, state->clips, dt); // Advance Frame Timer (increment timer by dt and step currentFrame)
 }
 ~~~~
 
