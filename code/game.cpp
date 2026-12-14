@@ -1,5 +1,5 @@
 #include "game_world.h"
-
+#include "industrial_tiles.h"
 
 
 void InitGame(game_memory* GameMemory, float dt)
@@ -91,7 +91,7 @@ void InitGame(game_memory* GameMemory, float dt)
 	ui_b = 0.3f;	
 
 	GameState->Image = PushStruct(&GameState->WorldArena, png_contents);
-	png_contents temp = GameMemory->ReadPNG("assets/Run (78x58).png");
+	png_contents temp = GameMemory->ReadPNG("assets/industrial.png");
 	GameState->Image->Contents = temp.Contents;
 	GameState->Image->ContentsSize = temp.ContentsSize;
 	GameState->Image->width = temp.width;
@@ -99,14 +99,22 @@ void InitGame(game_memory* GameMemory, float dt)
 	// TODO Contents should be copied to memory arena!!!!
 
 	GameState->Frames = PushArray(&GameState->WorldArena, 8, frame);
-	GameState->Frames[0] = {0, 0, 78, 58};
-	GameState->Frames[1] = {78, 0, 78, 58};
-	GameState->Frames[2] = {156, 0, 78, 58};
-	GameState->Frames[3] = {234, 0, 78, 58};
-	GameState->Frames[4] = {312, 0, 78, 58};
-	GameState->Frames[5] = {390, 0, 78, 58};
-	GameState->Frames[6] = {468, 0, 78, 58};
-	GameState->Frames[7] = {546, 0, 78, 58};
+	GameState->Frames[0] = IndustrialTileset[0];
+	GameState->Frames[1] = {16, 256, 16, 16};
+	GameState->Frames[2] = {32, 256, 16, 16};
+	GameState->Frames[3] = {48, 256, 16, 16};
+	GameState->Frames[4] = {64, 256, 16, 16};
+	GameState->Frames[5] = {80, 256, 16, 16};
+	GameState->Frames[6] = {96, 256, 16, 16};
+	GameState->Frames[7] = {112, 256, 16, 16};
+	GameState->Frames[8] = {0, 272, 16, 16};
+	GameState->Frames[9] = {16, 272, 16, 16};
+	GameState->Frames[10] = {32, 272, 16, 16};
+	GameState->Frames[11] = {48, 272, 16, 16};
+	GameState->Frames[12] = {64, 272, 16, 16};
+	GameState->Frames[13] = {80, 272, 16, 16};
+	GameState->Frames[14] = {96, 272, 16, 16};
+	GameState->Frames[15] = {112, 272, 16, 16};
 
 	/*if(Image.Contents)
 	  {
@@ -345,6 +353,8 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		}
 
 
+    		UpdatePlayerAnimation(&state->player); // Select Animation (read final entity flags and velocities to pick the clip)
+    		UpdateAnimator(&state->player.anim, state->clips, dt); // Advance Frame Timer (increment timer by dt and step currentFrame)
 
 		// Draw player hitbox and velocity vector (compiles to nothing in release)
 		DEBUG_DRAW_RECT(100.0f, 100.0f, 100.0f, 100.0f, 0x00FF00FF);

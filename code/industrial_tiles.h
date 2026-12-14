@@ -1,0 +1,26 @@
+#if !defined(INDUSTRIAL_TILES_H)
+#define INDUSTRIAL_TILES_H
+
+#include "game_platform.h"
+
+frame IndustrialTileset[16] = {
+	{0, 256, 16, 16},	// IDLE 2ND
+	{16, 256, 16, 16},	// IDLE 3RD
+	{32, 256, 16, 16},	// IDLE 4TH
+	{48, 256, 16, 16},	// TOUCH GROUND 2ND FRAME
+	{64, 256, 16, 16},	// TOUCH GROUND 3RD FRAME
+	{80, 256, 16, 16},	// TOUCH GROUND 4TH FRAME
+	{96, 256, 16, 16},
+	{112, 256, 16, 16},	// STAND STILL KEY FRAME
+
+	{0, 272, 16, 16},	// TOUCH GROUND 1ST FRAME / JUMP IN AIR FRAME / WALK 1ST FRAME
+	{16, 272, 16, 16},	// WALK 2ND FRAME
+	{32, 272, 16, 16},	// IN AIR FALL FROM APEX OR JUMP / WALK 3RD FRAME
+	{48, 272, 16, 16},	// WALK 4
+	{64, 272, 16, 16},	// WALK 5
+	{80, 272, 16, 16},	// WALK 6
+	{96, 272, 16, 16},	// WALK 7
+	{112, 272, 16, 16}	// WALK 8
+};
+
+#endif
