@@ -164,3 +164,56 @@ Key Implementation Details
 * Upward Y Movement: When a platform moves up (dy < 0), it naturally intersects the rider's feet and handles them via the push branch. Explicitly pulling the rider down when dy > 0 prevents the player from briefly losing onGround state and triggering fall animations every frame.
 * Include Platforms in Entity Solver: During step 3 (normal entity movement), treat moving platforms as solid AABBs alongside static tiles so jumping into the underside of a platform or walking into its side resolves cleanly.
 * Momentum Inheritance: When a player jumps off a moving platform, optionally add plat.vx (or a clamped fraction of it) to the player's horizontal velocity so jumps feel natural.
+
+## About Current Collision Code 
+ 
+### Three Subtle Edge Cases to Tighten Up in Your Code
+
+Your implementation is solid, though three subtle bugs can appear during edge-case gameplay:
+
+1. onGround Flicker When Standing Still (dy == 0.0f)
+
+In MoveEntity, you set e->onGround = false; at the top of the function. However, inside ResolveY:
+~~~~ cpp
+if (dy == 0.0f) return;
+~~~~ 
+
+If your gravity accumulator ever produces dy == 0.0f on a frame while the player is resting on the floor (or if MoveEntity is called twice in a frame with 0 vertical delta), ResolveY returns early and leaves e->onGround stuck at false.
+
+* Fix: Either ensure gravity is always applied before MoveEntity so dy > 0.0f when grounded, or do a 1-pixel downward ground probe if dy == 0.0f.
+
+2. prevBottom Inside the Sub-Step Loop
+
+In ResolveY, prevBottom is computed per sub-step, which works well for flat tiles. However, if an entity moves downward very fast across multiple sub-steps, ensure EPS is slightly larger than floating-point drift (e.g., 0.01f in pixel units or 0.001f in meter units) so prevBottom > tileTop + EPS doesn't falsely reject a valid landing due to float rounding from totalDy / steps.
+
+3. Overlapping Spawn / Crush State
+
+If dx > 0.0f and ResolveX snaps e->box.center.x backward, TileLeft(tx) - e->box.halfW places the right edge at the exact tile boundary. Because WorldToTileCol(tileLeft) maps to tx (the solid tile itself), if MoveEntity runs another iteration or if ResolveY runs immediately after without + EPS, maxTx would include tx.
+* Why your code survives this: You already included + EPS and - EPS in ResolveY's minTx/maxTx calculation, which prevents ResolveY from catching on the wall you just snapped against in ResolveX. Make sure EPS is strictly greater than float precision error at your world coordinates (e.g., 1e-3f).
+
+
+
+## Frame Order to add Moving Platforms 
+
+// update moving platforms first, carry/push riding/overlapping entities, apply regular movement/velocity and resolve collisions against static tiles and other dynamic objects
+
+Frame order
+1. Update moving platforms : 
+	* Compute each platform displacement (delta = new_pos - old_pos). 
+	* If platforms collide with static tiles/bounds, resolve them cleanly first so their delta is exact
+2. Carry riders and push overlapping actors : 
+	* Move entities standing on a platform by platform.delta and optionally transfer platform velocity on jump/detach. 
+	* If a moving platform sweeps into an entity from side or below, push the entity out along the platform's motion axis before normal collision passes
+3. Integrate entity velocities & apply forces : 
+	* Apply gravity, horizontal acceleration, jump impulses, friction to the player, enemies, crates, projectiles
+4. Resolve collisions (static tiles & other objects) : 
+	* Move each entity axis by axis (typically X then Y) or sweep/resolve against the tilemap first so characters do not end up in static terrain. 
+	* Resolve entity vs entity collisions (solid actors, crates, triggers/hit boxes) after or alongside tile resolution, re-checking static tilesif pushing an actor moves it into a wall
+5. Render..
+
+
+Key Edge Cases to Watch
+
+* One-way platforms: Check vertical crossing (prev_bottom <= platform_top and curr_bottom >= platform_top) while moving downward, and ignore when jumping up or dropping through.
+* Platform crushing: If a moving platform pushes an entity into a solid static tile with nowhere to go, either eject the entity to a safe side, stop the platform, or trigger crush/hazard behavior.
+* Fixed timestep (dt): Run movement and collision steps on a fixed update tick so platform deltas and collision contacts stay deterministic.
