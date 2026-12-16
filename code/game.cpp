@@ -353,8 +353,8 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		}
 
 
-    		UpdatePlayerAnimation(&state->player); // Select Animation (read final entity flags and velocities to pick the clip)
-    		UpdateAnimator(&state->player.anim, state->clips, dt); // Advance Frame Timer (increment timer by dt and step currentFrame)
+    		UpdatePlayerAnimation(Hero); // Select Animation (read final entity flags and velocities to pick the clip)
+    		UpdateAnimator(&Hero->anim, clips, GameState->dt); // Advance Frame Timer (increment timer by dt and step currentFrame)
 
 		// Draw player hitbox and velocity vector (compiles to nothing in release)
 		DEBUG_DRAW_RECT(100.0f, 100.0f, 100.0f, 100.0f, 0x00FF00FF);

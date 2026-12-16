@@ -1,6 +1,16 @@
 #if !defined(GAME_ANIMATION_H)
 #define GAME_ANIMATION_H
 
+typedef enum {
+	ANIM_IDLE,
+	ANIM_RUN,
+	ANIM_JUMP_RISE,
+	ANIM_JUMP_FALL,
+	ANIM_SQUISH,
+	ANIM_HURT,
+	ANIM_ATTACK
+} Animation;
+ 
 // Static asset data (stored once in your asset arena)
 struct AnimationClip {
     int startFrame;      // Index into your sprite sheet UV array
@@ -8,6 +18,16 @@ struct AnimationClip {
     float frameDuration; // Seconds per frame (e.g., 1.0f / 12.0f for 12 FPS)
     bool loop;           // True for Walk/Idle, false for Jump/Attack
 };
+
+AnimationClip clips[7] = {
+		{0, 3, 0.1, true}, // IDLE
+		{8, 8, 0.1, true}, // RUN
+		{0, 3, 0.1, true}, // JUMP RISE
+		{0, 3, 0.1, true}, // JUMP FALL 
+		{0, 3, 0.1, true}, // SQUISH
+		{0, 3, 0.1, true}, // HURT
+		{0, 3, 0.1, true}, // ATTACK
+	};
 
 // Dynamic state (stored per entity)
 struct Animator {
@@ -28,44 +48,6 @@ void PlayAnimation(Animator* anim, int newClipID, bool forceRestart = false) {
     anim->finished = false;
 }
 
-/*
-* Select Animation (PlayAnimation) (read final entity flags and velocities to pick the clip)
-*/
-void UpdatePlayerAnimation(Player* player) {
-    // 1. Highest priority: locked action states
-    if (player->isHurt) {
-        PlayAnimation(&player->anim, ANIM_HURT);
-        if (player->anim.finished) {
-            player->isHurt = false;
-        }
-        return;
-    }
-
-    if (player->isAttacking) {
-        PlayAnimation(&player->anim, ANIM_ATTACK);
-        if (player->anim.finished) {
-            player->isAttacking = false;
-        }
-        return;
-    }
-
-    // 2. Airborne states (using post-collision velocity & grounded flag)
-    if (!player->isGrounded) {
-        if (player->vel.y > 0.0f) {
-            PlayAnimation(&player->anim, ANIM_JUMP_RISE);
-        } else {
-            PlayAnimation(&player->anim, ANIM_JUMP_FALL);
-        }
-        return;
-    }
-
-    // 3. Grounded locomotion
-    if (fabsf(player->vel.x) > 10.0f) {
-        PlayAnimation(&player->anim, ANIM_RUN);
-    } else {
-        PlayAnimation(&player->anim, ANIM_IDLE);
-    }
-}
 
 /*
  * Advance Frame Timer (UpdateAnimator) (increment timer by dt and step currentFrame)

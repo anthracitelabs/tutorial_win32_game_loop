@@ -2,6 +2,8 @@
 #define GAME_H
 
 #include "game_platform.h"
+#include "game_animation.h"
+
 
 //#define WORLD_ARENA_SIZE	7320
 //#define COMMAND_BUFFER_ARENA_SIZE	6996
@@ -24,6 +26,10 @@ struct hero_entity
 
 	v2 V;              // Velocity
 	bool onGround;  // Set by your tilemap/collision solver
+
+	Animator anim;
+	bool isHurt;
+	bool isAttacking;
 
 	float jumpHeight;          // h (positive magnitude, e.g., 112.0f pixels)
 	float distanceToPeak;      // x_h (e.g., 4.0 tiles)
@@ -134,4 +140,42 @@ struct game_state
 	frame *Frames;
 };
 
+/*
+* Select Animation (PlayAnimation) (read final entity flags and velocities to pick the clip)
+*/
+void UpdatePlayerAnimation(hero_entity* player) {
+    // 1. Highest priority: locked action states
+    if (player->isHurt) {
+        PlayAnimation(&player->anim, ANIM_HURT);
+        if (player->anim.finished) {
+            player->isHurt = false;
+        }
+        return;
+    }
+
+    if (player->isAttacking) {
+        PlayAnimation(&player->anim, ANIM_ATTACK);
+        if (player->anim.finished) {
+            player->isAttacking = false;
+        }
+        return;
+    }
+
+    // 2. Airborne states (using post-collision velocity & grounded flag)
+    if (!player->onGround) {
+        if (player->V.y > 0.0f) {
+            PlayAnimation(&player->anim, ANIM_JUMP_RISE);
+        } else {
+            PlayAnimation(&player->anim, ANIM_JUMP_FALL);
+        }
+        return;
+    }
+
+    // 3. Grounded locomotion
+    if (fabsf(player->V.x) > 10.0f) {
+        PlayAnimation(&player->anim, ANIM_RUN);
+    } else {
+        PlayAnimation(&player->anim, ANIM_IDLE);
+    }
+}
 #endif
