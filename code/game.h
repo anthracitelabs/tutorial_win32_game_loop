@@ -53,9 +53,6 @@ struct hero_entity
 	float ascentGravity;
 	float descentGravity;
 	float earlyReleaseGravity;
-	
-	size_t FRAME;
-	float frameTimeTracker;
 };
 
 struct enemy_entity
@@ -86,7 +83,7 @@ enemy_entity *Enemies;
 // TODO: not relieable due to alignment issue
 size_t WorldArenaSize()
 {
-	return (sizeof(hero_entity) + MaxEnemies * sizeof(enemy_entity) + sizeof(camera) + sizeof(png_contents) + 8 * sizeof(frame));
+	return (sizeof(hero_entity) + MaxEnemies * sizeof(enemy_entity) + sizeof(camera) + sizeof(png_contents));
 }
 
 size_t CommandBufferArenaSize()
@@ -97,7 +94,7 @@ size_t CommandBufferArenaSize()
 	1 CmdCamera
 	1 CmdClear
 	*/
-	size_t CmdDrawRectangle_count = 1000;
+	size_t CmdDrawRectangle_count = 10000;
 	size_t CmdCamera_count = 1;
 	size_t CmdClear_count = 1;
 	
@@ -137,7 +134,6 @@ struct game_state
 	float TimeSinceStart;
 
 	png_contents *Image;
-	frame *Frames;
 };
 
 /*

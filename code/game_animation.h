@@ -2,13 +2,13 @@
 #define GAME_ANIMATION_H
 
 typedef enum {
-	ANIM_IDLE,
-	ANIM_RUN,
-	ANIM_JUMP_RISE,
-	ANIM_JUMP_FALL,
-	ANIM_SQUISH,
-	ANIM_HURT,
-	ANIM_ATTACK
+	ANIM_IDLE = 0,
+	ANIM_RUN = 1,
+	ANIM_JUMP_RISE = 2,
+	ANIM_JUMP_FALL = 3,
+	ANIM_SQUISH = 4,
+	ANIM_HURT = 5,
+	ANIM_ATTACK = 6
 } Animation;
  
 // Static asset data (stored once in your asset arena)
@@ -20,13 +20,13 @@ struct AnimationClip {
 };
 
 AnimationClip clips[7] = {
-		{0, 3, 0.1, true}, // IDLE
-		{8, 8, 0.1, true}, // RUN
-		{0, 3, 0.1, true}, // JUMP RISE
-		{0, 3, 0.1, true}, // JUMP FALL 
-		{0, 3, 0.1, true}, // SQUISH
-		{0, 3, 0.1, true}, // HURT
-		{0, 3, 0.1, true}, // ATTACK
+		{276, 3, 0.1, true}, // IDLE
+		{285, 7, 0.1, true}, // RUN
+		{285, 1, 0.1, false}, // JUMP RISE
+		{287, 1, 0.1, false}, // JUMP FALL 
+		{279, 2, 0.1, false}, // SQUISH
+		{276, 2, 0.1, false}, // HURT
+		{293, 7, 0.1, false}, // ATTACK
 	};
 
 // Dynamic state (stored per entity)

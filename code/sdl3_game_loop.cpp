@@ -149,7 +149,7 @@ int main(int argc, char* argv[])
 	// GAME MEMORY ALLOCATION SECTION
 	// ------------------------------------
 	game_memory GameMemory = {};
-	GameMemory.PermanentStorageSize = WorldArenaSize() + sizeof(game_state);
+	GameMemory.PermanentStorageSize = 2 * WorldArenaSize() + sizeof(game_state);
 	GameMemory.TransientStorageSize = CommandBufferArenaSize() + WorldGraphicsArenaSize() + UIGraphicsArenaSize();
 
 	// Calculate total size needed

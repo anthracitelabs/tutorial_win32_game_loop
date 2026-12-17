@@ -34,15 +34,13 @@ void InitGame(game_memory* GameMemory, float dt)
 	Hero->box.center.y = 37.0f;
 	Hero->box.center.x = Hero->box.center.x;
 	Hero->box.center.y = Hero->box.center.y;
-	Hero->box.halfW = 5.0;
-	Hero->box.halfH = 5.0;
+	Hero->box.halfW = 0.75;
+	Hero->box.halfH = 0.75;
 	Hero->pre_pos.x = Hero->box.center.x;
 	Hero->pre_pos.y = Hero->box.center.y;
 	Hero->V.x = 0.0f;
 	Hero->V.y = 0.0f;
 	Hero->onGround = true;
-	Hero->FRAME = 0;
-	Hero->frameTimeTracker = 0.0f;
 
 	Hero->jumpHeight = 7.0f;
 	Hero->moveSpeed = 20.0f;           // v_x
@@ -69,7 +67,11 @@ void InitGame(game_memory* GameMemory, float dt)
 	Hero->coyoteTimerDuration = 0.9f;
 	Hero->jumpBufferTimer = 0.0f;
 	Hero->jumpBufferTimerDuration = 0.1f;
-
+	
+	Hero->anim.currentClipID = ANIM_IDLE;
+	Hero->anim.currentFrame = 0;
+	Hero->anim.timer = 0.0f;
+	Hero->anim.finished = false;
 
 	Camera = PushStruct(&GameState->WorldArena, camera);
 	Camera->pos.x = 3.0f;
@@ -97,24 +99,6 @@ void InitGame(game_memory* GameMemory, float dt)
 	GameState->Image->width = temp.width;
 	GameState->Image->height = temp.height;
 	// TODO Contents should be copied to memory arena!!!!
-
-	GameState->Frames = PushArray(&GameState->WorldArena, 8, frame);
-	GameState->Frames[0] = IndustrialTileset[0];
-	GameState->Frames[1] = {16, 256, 16, 16};
-	GameState->Frames[2] = {32, 256, 16, 16};
-	GameState->Frames[3] = {48, 256, 16, 16};
-	GameState->Frames[4] = {64, 256, 16, 16};
-	GameState->Frames[5] = {80, 256, 16, 16};
-	GameState->Frames[6] = {96, 256, 16, 16};
-	GameState->Frames[7] = {112, 256, 16, 16};
-	GameState->Frames[8] = {0, 272, 16, 16};
-	GameState->Frames[9] = {16, 272, 16, 16};
-	GameState->Frames[10] = {32, 272, 16, 16};
-	GameState->Frames[11] = {48, 272, 16, 16};
-	GameState->Frames[12] = {64, 272, 16, 16};
-	GameState->Frames[13] = {80, 272, 16, 16};
-	GameState->Frames[14] = {96, 272, 16, 16};
-	GameState->Frames[15] = {112, 272, 16, 16};
 
 	/*if(Image.Contents)
 	  {
@@ -391,23 +375,14 @@ void build_render_frame(game_memory* Memory, float alpha, float elapsedTime)
 			for(int j = 0; j < COLUMN_TILE_COUNT; j++)
 			{
 				uint8 Tile = GetTile(i, j);
-				if(Tile == 1)
+				if(Tile > 0)
 				{	
 					CmdDrawRectangle* rect = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_RECTANGLE, CmdDrawRectangle);
-					*rect = { j * TILE_WIDTH, ((ROW_TILE_COUNT - 1) - i) * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT, GameState->Frames[1], 1.0f, 1.0f, 1.0f, 1.0f };
+					*rect = { j * TILE_WIDTH, ((ROW_TILE_COUNT - 1) - i) * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT, IndustrialTileset[5], 1.0f, 1.0f, 1.0f, 1.0f };
 				}
 			}
 		}
 			
-		Hero->frameTimeTracker += elapsedTime;
-		if (Hero->frameTimeTracker >= 0.1f)
-		{
-			Hero->FRAME++;
-			if (Hero->FRAME == 8)
-				Hero->FRAME = 0;
-			Hero->frameTimeTracker = 0.0f;
-		}
-
 		// interpolate Hero position
 		float x = Hero->box.center.x * alpha + Hero->pre_pos.x * (1.0f - alpha);
 		float y = Hero->box.center.y * alpha + Hero->pre_pos.y * (1.0f - alpha);
@@ -415,7 +390,7 @@ void build_render_frame(game_memory* Memory, float alpha, float elapsedTime)
 		//int roundedY = RoundReal32ToInt32(y);
 		//SDL_Log("Hero: x=%.1f y=%.1f", x, y);
 		CmdDrawRectangle* rect1 = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_RECTANGLE, CmdDrawRectangle);
-		*rect1 = { x - Hero->box.halfW, (ROW_TILE_COUNT * TILE_WIDTH) - (y + Hero->box.halfH), Hero->box.halfW * 2.0f, Hero->box.halfH * 2.0f, GameState->Frames[Hero->FRAME], Hero->r, Hero->g, Hero->b, 1.0f };
+		*rect1 = { x - Hero->box.halfW, (ROW_TILE_COUNT * TILE_WIDTH) - (y + Hero->box.halfH), Hero->box.halfW * 2.0f, Hero->box.halfH * 2.0f, IndustrialTileset[clips[Hero->anim.currentClipID].startFrame + Hero->anim.currentFrame], Hero->r, Hero->g, Hero->b, 1.0f };
 		
 		////////////////////////////////////////
 		// FINALLY UI ELEMENTS
