@@ -132,8 +132,6 @@ int main(int argc, char* argv[])
 	SDL_GL_SetSwapInterval(1);
 
 	// Metrics tracking
-	int totalTicks = 0;         // Complete deterministic step counter
-	int totalFrames = 0;        // Rendering frame counter
 	int fpsCounter = 0;         // Resets every second
 	int tpsCounter = 0;         // Resets every second (Ticks Per Second)
 
@@ -149,8 +147,8 @@ int main(int argc, char* argv[])
 	// GAME MEMORY ALLOCATION SECTION
 	// ------------------------------------
 	game_memory GameMemory = {};
-	GameMemory.PermanentStorageSize = 2 * WorldArenaSize() + sizeof(game_state);
-	GameMemory.TransientStorageSize = CommandBufferArenaSize() + WorldGraphicsArenaSize() + UIGraphicsArenaSize();
+	GameMemory.PermanentStorageSize = WORLD_ARENA_SIZE + sizeof(game_state);
+	GameMemory.TransientStorageSize = COMMAND_BUFFER_ARENA_SIZE + WORLD_GRAPHICS_MEMORY_ARENA_SIZE + UI_GRAPHICS_MEMORY_ARENA_SIZE;
 
 	// Calculate total size needed
 	uint64 TotalSize = GameMemory.PermanentStorageSize + GameMemory.TransientStorageSize;
@@ -197,6 +195,9 @@ int main(int argc, char* argv[])
 
 	std::chrono::steady_clock::time_point lastFpsUpdateTime = std::chrono::steady_clock::now();  // Last time metrics were displayed
 
+	int one_second_fps = 0;
+	int one_second_tps = 0;
+	
 	while (GlobalRunning) 
 	{
 		std::chrono::steady_clock::time_point newTime = std::chrono::steady_clock::now();
@@ -229,6 +230,10 @@ int main(int argc, char* argv[])
 		// 2. Start ImGui frame (NewFrame() for backends + ImGui::NewFrame())
         DEBUG_OVERLAY_BEGIN_FRAME(640.0f, 480.0f, 1.0f, 1.0f, accumulator);
 		
+		#if ENABLE_DEBUG_OVERLAY
+		TweakParameters();
+		#endif
+		
 		while(accumulator >= dt)
 		{
 			GameFrame(&GameMemory, &SimInput);
@@ -237,7 +242,6 @@ int main(int argc, char* argv[])
 			t += dt;
 			accumulator -= dt;
 
-			totalTicks++;
 			tpsCounter++;
 		}
 
@@ -249,12 +253,13 @@ int main(int argc, char* argv[])
 		
 		gl_renderer_execute(&GameMemory);
 		
+		DEBUG_TEXT(3.0f, 200.0f, "FPS : %d | TPS : %d\r", one_second_fps, one_second_tps);
+
 		DEBUG_OVERLAY_RENDER(); // Calls ImGui::Render() & ImGui_ImplOpenGL3_RenderDrawData()
 		
 		// Swap front and back buffers
 		SDL_GL_SwapWindow(Window);
 
-		totalFrames++;
 		fpsCounter++;
 
 		// Assign Old Input to New
@@ -267,8 +272,11 @@ int main(int argc, char* argv[])
 		std::chrono::steady_clock::time_point frameEndTime = std::chrono::steady_clock::now();
 		std::chrono::duration<float> outputTime = frameEndTime - lastFpsUpdateTime;
 		if (outputTime.count() >= 1.0f) {
-			//printf(" -> FPS (Render Rate): %d | TPS (Simulation Rate): %d | Total Ticks: %d\r", fpsCounter, tpsCounter, totalTicks);
-
+			//printf(" -> FPS (Render Rate): %d | TPS (Simulation Rate): %d\r", fpsCounter, tpsCounter);
+			
+			one_second_fps = fpsCounter;
+			one_second_tps = tpsCounter;
+			
 			// Reset per-second counters
 			fpsCounter = 0;
 			tpsCounter = 0;
