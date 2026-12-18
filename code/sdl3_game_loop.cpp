@@ -232,6 +232,7 @@ int main(int argc, char* argv[])
 		
 		#if ENABLE_DEBUG_OVERLAY
 		TweakParameters();
+		ShowTilePicker();
 		#endif
 		
 		while(accumulator >= dt)

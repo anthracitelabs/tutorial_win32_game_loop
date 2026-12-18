@@ -2,6 +2,7 @@
 #include "industrial_tiles.h"
 
 
+
 void InitGame(game_memory* GameMemory, float dt)
 {	
 	game_state *GameState = (game_state *)GameMemory->PermanentStorage;
@@ -100,7 +101,10 @@ void InitGame(game_memory* GameMemory, float dt)
 	GameState->Image->width = temp.width;
 	GameState->Image->height = temp.height;
 	// TODO Contents should be copied to memory arena!!!!
-
+		
+	DEBUG_INITIALIZE_TILESET((unsigned char *)GameState->Image->Contents, GameState->Image->width, GameState->Image->height);
+	atlas_width = GameState->Image->width;
+	atlas_height = GameState->Image->height;
 	/*if(Image.Contents)
 	  {
 	  GameMemory->FreePNG((unsigned char*)temp.Contents);
@@ -145,6 +149,13 @@ void TweakParameters()
 	Hero->descentGravity      = ( 2.0f * Hero->jumpHeight) / (Hero->timeToFall * Hero->timeToFall);
 	// Steeper positive gravity when button is released early
 	Hero->earlyReleaseGravity = Hero->ascentGravity * 2.5f;
+}
+
+void ShowTilePicker()
+{	
+	int selected_index = 0;
+	float display_scale = 2.0f;
+	DEBUG_DRAW_TILE_PICKER(16, 16, display_scale, &selected_index);
 }
 #endif
 

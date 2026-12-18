@@ -1,6 +1,8 @@
 // debug_overlay.c
 #if ENABLE_DEBUG_OVERLAY
 
+#include <cstdint>
+
 // Internal state: completely absent from release binary
 static struct {
     bool is_visible;
@@ -255,6 +257,106 @@ static void DebugOverlay_DrawParameterTweaker(hero_entity* Hero) {
     ImGui::End();
 }
 
+void DebugOverlay_InitializeTileset(unsigned char* rgba_pixels, int width, int height)
+{
+	
+	atlas_width = width;
+	atlas_height = height;
+
+	GLuint texture_id = 0;
+	glGenTextures(1, &texture_id);
+	glBindTexture(GL_TEXTURE_2D, texture_id);
+
+	// Prevent texture bleeding at the edges of the atlas
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+	// Keep pixel-art tiles sharp when zoomed in (avoid blurry bilinear filtering)
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+	// Safe default for arbitrary image widths (prevents row-alignment skew)
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+	// Upload pixel data to the GPU
+	glTexImage2D(
+			GL_TEXTURE_2D,
+			0,                // Mipmap level
+			GL_RGBA8,         // Internal GPU format
+			width,
+			height,
+			0,                // Border (must be 0)
+			GL_RGBA,          // Input pixel format
+			GL_UNSIGNED_BYTE, // Input data type
+			rgba_pixels
+		    );
+
+	glBindTexture(GL_TEXTURE_2D, 0);
+	TilesetTextureID = (ImTextureID)(intptr_t)texture_id;
+}
+
+// Returns true if a new tile was selected this frame
+bool DebugOverlay_DrawTilePicker(int tile_width, int tile_height, float display_scale, int* selected_tile_index)
+{
+    bool changed = false;
+
+    const int cols = atlas_width / tile_width;
+    const int rows = atlas_height / tile_height;
+    const ImVec2 scaled_size(atlas_width * display_scale, atlas_height * display_scale);
+    const ImVec2 scaled_tile(tile_width * display_scale, tile_height * display_scale);
+
+    // 1. Capture screen origin before drawing the image
+    ImVec2 origin = ImGui::GetCursorScreenPos();
+
+    // 2. Draw the full tileset texture
+    // Note: If your OpenGL texture is vertically flipped, swap uv0 and uv1 Y values:
+    // ImVec2(0, 1) and ImVec2(1, 0)
+    ImGui::Image(TilesetTextureID, scaled_size, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f));
+
+    // 3. Place an InvisibleButton over the exact same area to capture clicks & hover
+    ImGui::SetCursorScreenPos(origin);
+    ImGui::InvisibleButton("##TilePickerCanvas", scaled_size);
+
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+
+    // 4. Handle hover and click math
+    if (ImGui::IsItemHovered())
+    {
+        ImVec2 mouse_pos = ImGui::GetMousePos();
+        int hover_col = (int)((mouse_pos.x - origin.x) / scaled_tile.x);
+        int hover_row = (int)((mouse_pos.y - origin.y) / scaled_tile.y);
+
+        // Clamp to valid grid bounds
+        if (hover_col >= 0 && hover_col < cols && hover_row >= 0 && hover_row < rows)
+        {
+            ImVec2 hover_min(origin.x + hover_col * scaled_tile.x, origin.y + hover_row * scaled_tile.y);
+            ImVec2 hover_max(hover_min.x + scaled_tile.x, hover_min.y + scaled_tile.y);
+
+            // Draw hover outline
+            draw_list->AddRect(hover_min, hover_max, IM_COL32(255, 255, 255, 200), 0.0f, 0, 2.0f);
+
+            if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+            {
+                *selected_tile_index = hover_row * cols + hover_col;
+                changed = true;
+            }
+        }
+    }
+
+    // 5. Highlight the currently selected tile
+    if (*selected_tile_index >= 0 && *selected_tile_index < (cols * rows))
+    {
+        int sel_col = *selected_tile_index % cols;
+        int sel_row = *selected_tile_index / cols;
+
+        ImVec2 sel_min(origin.x + sel_col * scaled_tile.x, origin.y + sel_row * scaled_tile.y);
+        ImVec2 sel_max(sel_min.x + scaled_tile.x, sel_min.y + scaled_tile.y);
+
+        draw_list->AddRect(sel_min, sel_max, IM_COL32(255, 220, 0, 255), 0.0f, 0, 2.5f);
+    }
+
+    return changed;
+}
 static void DebugOverlay_RenderDrawData(ImDrawData *draw_data) {
     // Handle minimized window or zero-sized framebuffer
     int fb_width  = (int)(draw_data->DisplaySize.x * draw_data->FramebufferScale.x);
