@@ -12,20 +12,20 @@ void InitGame(game_memory* GameMemory, float dt)
 	InitializeArena(&GameState->WorldArena, 
 			GameMemory->PermanentStorageSize - sizeof(game_state),
 			(uint8_t *)GameMemory->PermanentStorage + sizeof(game_state));
-
+	
 	// Initialize the arena using the temporary storage
 	InitializeArena(&GameState->CommandBufferArena, 
-			CommandBufferArenaSize(),
+			COMMAND_BUFFER_ARENA_SIZE,
 			(uint8_t *)GameMemory->PermanentStorage + GameMemory->PermanentStorageSize);
 
 	// Initialize the arena using the rest of the temporary storage
 	InitializeArena(&GameState->WorldGraphicsMemoryArena, 
 			WORLD_GRAPHICS_MEMORY_ARENA_SIZE,
-			(uint8_t *)GameMemory->PermanentStorage + GameMemory->PermanentStorageSize + CommandBufferArenaSize());
+			(uint8_t *)GameMemory->PermanentStorage + GameMemory->PermanentStorageSize + COMMAND_BUFFER_ARENA_SIZE);
 
 	InitializeArena(&GameState->UIGraphicsMemoryArena, 
 			UI_GRAPHICS_MEMORY_ARENA_SIZE,
-			(uint8_t *)GameMemory->PermanentStorage + GameMemory->PermanentStorageSize + CommandBufferArenaSize() + WORLD_GRAPHICS_MEMORY_ARENA_SIZE);
+			(uint8_t *)GameMemory->PermanentStorage + GameMemory->PermanentStorageSize + COMMAND_BUFFER_ARENA_SIZE + WORLD_GRAPHICS_MEMORY_ARENA_SIZE);
 
 	// For a single object
 	Hero = PushStruct(&GameState->WorldArena, hero_entity);
@@ -34,13 +34,14 @@ void InitGame(game_memory* GameMemory, float dt)
 	Hero->box.center.y = 37.0f;
 	Hero->box.center.x = Hero->box.center.x;
 	Hero->box.center.y = Hero->box.center.y;
-	Hero->box.halfW = 0.75;
-	Hero->box.halfH = 0.75;
+	Hero->box.halfW = 1.0;
+	Hero->box.halfH = 1.0;
 	Hero->pre_pos.x = Hero->box.center.x;
 	Hero->pre_pos.y = Hero->box.center.y;
 	Hero->V.x = 0.0f;
 	Hero->V.y = 0.0f;
 	Hero->onGround = true;
+	Hero->faceRight = true;
 
 	Hero->jumpHeight = 7.0f;
 	Hero->moveSpeed = 20.0f;           // v_x
@@ -130,6 +131,23 @@ void update_horizontal_velocity(hero_entity* Hero, float input_x, float dt) {
     Hero->V.x = move_toward(Hero->V.x, target_vx, rate * dt);
 }
 
+#if ENABLE_DEBUG_OVERLAY
+void TweakParameters()
+{
+	DEBUG_PARAMETER_TWEAKER(Hero);
+	
+	// Recalculate dependent parameters
+	Hero->timeToPeak =  Hero->distanceToPeak / Hero->moveSpeed;
+	Hero->timeToFall =  Hero->distanceFromPeak / Hero->moveSpeed;  
+	// Derived directly from time metrics (+Y is DOWN)
+	Hero->initialJumpVelocity = (-2.0f * Hero->jumpHeight) / Hero->timeToPeak;
+	Hero->ascentGravity       = ( 2.0f * Hero->jumpHeight) / (Hero->timeToPeak * Hero->timeToPeak);
+	Hero->descentGravity      = ( 2.0f * Hero->jumpHeight) / (Hero->timeToFall * Hero->timeToFall);
+	// Steeper positive gravity when button is released early
+	Hero->earlyReleaseGravity = Hero->ascentGravity * 2.5f;
+}
+#endif
+
 void GameFrame(game_memory* Memory, game_input* Input)
 {
 	if(Memory->IsInitialized)
@@ -164,11 +182,13 @@ void GameFrame(game_memory* Memory, game_input* Input)
 					if(IsDown(Controller->MoveLeft))
 					{
 						move_dir.x = -1.0f;
+						Hero->faceRight = false;
 					}
 
 					if(IsDown(Controller->MoveRight))
 					{
 						move_dir.x = 1.0f;
+						Hero->faceRight = true;
 					}
 
 					/*if(IsDown(Controller->MoveUp))
@@ -299,7 +319,7 @@ void GameFrame(game_memory* Memory, game_input* Input)
 
 		// Clamp downward velocity to terminal velocity
 		if (Hero->V.y > Hero->maxFallSpeed) {
-			//Hero->V.y = Hero->maxFallSpeed;
+			Hero->V.y = Hero->maxFallSpeed;
 		}
 
 		if(dx > 0.0f || dy > 0.0f || dx < 0.0f || dy < 0.0f)
@@ -341,8 +361,8 @@ void GameFrame(game_memory* Memory, game_input* Input)
     		UpdateAnimator(&Hero->anim, clips, GameState->dt); // Advance Frame Timer (increment timer by dt and step currentFrame)
 
 		// Draw player hitbox and velocity vector (compiles to nothing in release)
-		DEBUG_DRAW_RECT(100.0f, 100.0f, 100.0f, 100.0f, 0x00FF00FF);
-		DEBUG_TEXT(3.0f, 10.0f, "Hero: (%.1f, %.1f)", Hero->V.x, Hero->V.y);
+		//DEBUG_DRAW_RECT(100.0f, 100.0f, 100.0f, 100.0f, 0x00FF00FF);
+		//DEBUG_TEXT(3.0f, 10.0f, "Hero: (%.1f, %.1f)", Hero->V.x, Hero->V.y);
 	}
 }
 
@@ -351,6 +371,11 @@ void build_render_frame(game_memory* Memory, float alpha, float elapsedTime)
 	if(Memory->IsInitialized)
 	{	
 		game_state *GameState = (game_state *)Memory->PermanentStorage;
+		
+		DEBUG_TEXT(3.0f, 10.0f, "World Arena          %d bytes of %d bytes used", GameState->WorldArena.Offset, GameState->WorldArena.Capacity);
+		DEBUG_TEXT(3.0f, 30.0f, "Command Buffer Arena %d bytes of %d bytes used", GameState->CommandBufferArena.Offset, GameState->CommandBufferArena.Capacity);
+		DEBUG_TEXT(3.0f, 50.0f, "World Graphics Arena %d bytes of %d bytes used", GameState->WorldGraphicsMemoryArena.Offset, GameState->WorldGraphicsMemoryArena.Capacity);
+		DEBUG_TEXT(3.0f, 70.0f, "UI Graphics Arena    %d bytes of %d bytes used", GameState->UIGraphicsMemoryArena.Offset, GameState->UIGraphicsMemoryArena.Capacity);
 		
 		ResetArena(&GameState->CommandBufferArena);
 
@@ -378,7 +403,7 @@ void build_render_frame(game_memory* Memory, float alpha, float elapsedTime)
 				if(Tile > 0)
 				{	
 					CmdDrawRectangle* rect = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_RECTANGLE, CmdDrawRectangle);
-					*rect = { j * TILE_WIDTH, ((ROW_TILE_COUNT - 1) - i) * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT, IndustrialTileset[5], 1.0f, 1.0f, 1.0f, 1.0f };
+					*rect = { j * TILE_WIDTH, ((ROW_TILE_COUNT - 1) - i) * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT, IndustrialTileset[5], true, 1.0f, 1.0f, 1.0f, 1.0f };
 				}
 			}
 		}
@@ -390,7 +415,11 @@ void build_render_frame(game_memory* Memory, float alpha, float elapsedTime)
 		//int roundedY = RoundReal32ToInt32(y);
 		//SDL_Log("Hero: x=%.1f y=%.1f", x, y);
 		CmdDrawRectangle* rect1 = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_RECTANGLE, CmdDrawRectangle);
-		*rect1 = { x - Hero->box.halfW, (ROW_TILE_COUNT * TILE_WIDTH) - (y + Hero->box.halfH), Hero->box.halfW * 2.0f, Hero->box.halfH * 2.0f, IndustrialTileset[clips[Hero->anim.currentClipID].startFrame + Hero->anim.currentFrame], Hero->r, Hero->g, Hero->b, 1.0f };
+		*rect1 = { x - Hero->box.halfW, (ROW_TILE_COUNT * TILE_WIDTH) - (y + Hero->box.halfH), 
+					Hero->box.halfW * 2.0f, Hero->box.halfH * 2.0f, 
+					IndustrialTileset[clips[Hero->anim.currentClipID].startFrame + Hero->anim.currentFrame], 
+					Hero->faceRight,
+					Hero->r, Hero->g, Hero->b, 1.0f };
 		
 		////////////////////////////////////////
 		// FINALLY UI ELEMENTS
