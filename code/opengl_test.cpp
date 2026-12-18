@@ -201,10 +201,10 @@ void gl_renderer_execute(game_memory* Memory)
 							 float x1 = cmd->x + cmd->w;
 							 float y1 = cmd->y + cmd->h;
 
-							 float tex_ulx = cmd->Frame.x / (float)GameState->Image->width; 
-							 float tex_uly = cmd->Frame.y / (float)GameState->Image->height;
-							 float tex_lrx = (cmd->Frame.x + cmd->Frame.w) / (float)GameState->Image->width;
-							 float tex_lry = (cmd->Frame.y + cmd->Frame.h) / (float)GameState->Image->height;
+							 float tex_ulx = (cmd->faceRight)? (cmd->Frame.x / (float)GameState->Image->width) : ((cmd->Frame.x + cmd->Frame.w) / (float)GameState->Image->width); 
+							 float tex_uly = (cmd->Frame.y / (float)GameState->Image->height);
+							 float tex_lrx = (cmd->faceRight)? ((cmd->Frame.x + cmd->Frame.w) / (float)GameState->Image->width) : (cmd->Frame.x / (float)GameState->Image->width); 
+							 float tex_lry = ((cmd->Frame.y + cmd->Frame.h) / (float)GameState->Image->height);
 							  
 							 // Send our transformation to the currently bound shader, in the "MVP" uniform
 							 // This is done in the main loop since each model will have a different MVP matrix (At least for the M part)
