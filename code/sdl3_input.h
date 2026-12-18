@@ -59,6 +59,10 @@ void SDLProcessPendingMessages(game_input *FrameInput, SDL_Window* Window, bool&
 	SDL_Event Event;
 	while (SDL_PollEvent(&Event)) 
 	{
+		#if ENABLE_DEBUG_OVERLAY
+		ImGui_ImplSDL3_ProcessEvent(&Event);
+		#endif
+		
 		switch(Event.type)
 		{
 			case SDL_EVENT_WINDOW_FOCUS_LOST: {
