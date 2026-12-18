@@ -230,6 +230,31 @@ void DebugOverlay_Text_Internal(float wx, float wy, const char *fmt, ...) {
     draw_list->AddText(screen_pos, IM_COL32(255, 255, 255, 255), buf);
 }
 
+static void DebugOverlay_DrawParameterTweaker(hero_entity* Hero) {
+    ImGui::Begin("Parameter Tweaker");
+
+    if (ImGui::CollapsingHeader("Player Movement", ImGuiTreeNodeFlags_DefaultOpen)) {
+        // DragFloat is great for unbounded or fine-grained tweaking (hold Shift/Alt for speed)
+        ImGui::DragFloat("Horizontal Acceleration", &Hero->horizontalAcceleration, 100.0f, 10.0f, 1000.0f, "%.1f");
+        ImGui::DragFloat("Jump Height", &Hero->jumpHeight, 7.0f, 1.0f, 100.0f, "%.1f");
+        
+        // SliderFloat is ideal when you have strict min/max bounds
+        ImGui::SliderFloat("Move Speed", &Hero->moveSpeed, 1.0f, 100.0f, "%.0f m/s");
+        ImGui::SliderFloat("Max Fall Speed", &Hero->maxFallSpeed, 1.0f, 50.0f, "%.0f m/s");
+    }
+
+    if (ImGui::CollapsingHeader("Debug Flags")) {
+        ImGui::Checkbox("Face Right", &Hero->faceRight);
+    }
+
+    // Optional: Reset button to restore defaults
+    //if (ImGui::Button("Reset Defaults")) {
+    //    *config = GameConfig{};
+    //}
+
+    ImGui::End();
+}
+
 static void DebugOverlay_RenderDrawData(ImDrawData *draw_data) {
     // Handle minimized window or zero-sized framebuffer
     int fb_width  = (int)(draw_data->DisplaySize.x * draw_data->FramebufferScale.x);
