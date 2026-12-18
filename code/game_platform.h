@@ -72,22 +72,12 @@ void InitializeArena(memory_arena *Arena, size_t Size, void *Base)
     Arena->Buffer = (uint8_t *)Base;
 	
 	uint8_t* ptr = Arena->Buffer;
-	*ptr++ = 'A';
-	*ptr++ = 'R';
-	*ptr++ = 'E';
-	*ptr++ = 'N';
-	*ptr++ = 'A';
 	
-	size_t free_block_size = Size - 8;
+	size_t free_block_size = Size;
 	for(size_t i = 0; i < free_block_size; i++)
 	{
 		*ptr++ = 0x00;
 	}
-	
-	uint8_t* end_ptr = Arena->Buffer + Size - 3;
-	*end_ptr++ = 'E';
-	*end_ptr++ = 'N';
-	*end_ptr = 'D';
 		
     Arena->Offset = 0;
 }
@@ -117,6 +107,7 @@ typedef struct {
 typedef struct {
 	float x, y, w, h;
 	frame Frame;
+	bool faceRight;
 	float r, g, b, a;
 } CmdDrawRectangle;
 
