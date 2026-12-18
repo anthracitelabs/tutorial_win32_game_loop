@@ -34,7 +34,7 @@ typedef struct {
 } Vertex;
 
 
-size_t WorldGraphicsArenaSize()
+/*size_t WorldGraphicsArenaSize()
 {
 	return (MAX_WORLD_RECTANGLE_COUNT * VERTEX_COUNT_IN_RECTANGLE * sizeof(Vertex));
 }
@@ -42,7 +42,7 @@ size_t WorldGraphicsArenaSize()
 size_t UIGraphicsArenaSize()
 {
 	return (MAX_UI_RECTANGLE_COUNT * VERTEX_COUNT_IN_RECTANGLE * sizeof(Vertex));
-}
+}*/
 
 Vertex* WorldVertices;
 Vertex* UIVertices;
