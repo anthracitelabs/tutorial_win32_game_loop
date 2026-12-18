@@ -5,10 +5,10 @@
 #include "game_animation.h"
 
 
-//#define WORLD_ARENA_SIZE	7320
-//#define COMMAND_BUFFER_ARENA_SIZE	6996
+#define WORLD_ARENA_SIZE	100000
+#define COMMAND_BUFFER_ARENA_SIZE	100000
 #define WORLD_GRAPHICS_MEMORY_ARENA_SIZE	100000
-#define UI_GRAPHICS_MEMORY_ARENA_SIZE	144
+#define UI_GRAPHICS_MEMORY_ARENA_SIZE	100000
 
 
 struct AABB {
@@ -20,7 +20,9 @@ struct hero_entity
 {
 	AABB box;
 	v2 pre_pos;
-
+	
+	bool faceRight;
+	
 	int Health;
 	float r, g, b;
 
@@ -79,32 +81,6 @@ float ui_r, ui_g, ui_b;
 
 uint32_t MaxEnemies = 2;
 enemy_entity *Enemies;
-
-// TODO: not relieable due to alignment issue
-size_t WorldArenaSize()
-{
-	return (sizeof(hero_entity) + MaxEnemies * sizeof(enemy_entity) + sizeof(camera) + sizeof(png_contents));
-}
-
-size_t CommandBufferArenaSize()
-{
-	/*
-	1 CmdDrawRectangle Hero
-	136 CmdDrawRectangle Tiles
-	1 CmdCamera
-	1 CmdClear
-	*/
-	size_t CmdDrawRectangle_count = 10000;
-	size_t CmdCamera_count = 1;
-	size_t CmdClear_count = 1;
-	
-	return (
-		(CmdDrawRectangle_count + CmdCamera_count + CmdClear_count) * sizeof(CmdHeader) + CmdDrawRectangle_count * 4 + // alignment!!!!
-		(CmdDrawRectangle_count * sizeof(CmdDrawRectangle)) + 
-		(CmdCamera_count * sizeof(CmdCamera)) + 
-		(CmdClear_count * sizeof(CmdClear))
-		);
-}
 
 struct game_state
 {
