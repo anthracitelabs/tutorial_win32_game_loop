@@ -103,8 +103,10 @@ void InitGame(game_memory* GameMemory, float dt)
 	// TODO Contents should be copied to memory arena!!!!
 		
 	DEBUG_INITIALIZE_TILESET((unsigned char *)GameState->Image->Contents, GameState->Image->width, GameState->Image->height);
+#if ENABLE_DEBUG_OVERLAY
 	atlas_width = GameState->Image->width;
 	atlas_height = GameState->Image->height;
+#endif
 	/*if(Image.Contents)
 	  {
 	  GameMemory->FreePNG((unsigned char*)temp.Contents);
@@ -153,7 +155,7 @@ void TweakParameters()
 
 void ShowTilePicker()
 {	
-	int selected_index = 0;
+	int selected_index = -1;
 	float display_scale = 2.0f;
 	DEBUG_DRAW_TILE_PICKER(16, 16, display_scale, &selected_index);
 }
@@ -341,10 +343,10 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		//SDL_Log("x=%.1f y=%.1f vx=%.1f vy=%.1f g=%.1f", Hero->pos.x, Hero->pos.y, Hero->V.x, Hero->V.y, gravity);
 
 		Camera->pre_pos = Camera->pos;
-		Camera->pos.x += (camera_move_dir.x * 50.0f * GameState->dt);
-		Camera->pos.y += (camera_move_dir.y * 50.0f * GameState->dt);
-		//Camera->pos.x = Hero->box.center.x;
-		//Camera->pos.y = ROW_TILE_COUNT * TILE_HEIGHT - Hero->box.center.y;
+		//Camera->pos.x += (camera_move_dir.x * 50.0f * GameState->dt);
+		//Camera->pos.y += (camera_move_dir.y * 50.0f * GameState->dt);
+		Camera->pos.x = Hero->box.center.x;
+		Camera->pos.y = ROW_TILE_COUNT * TILE_HEIGHT - Hero->box.center.y;
 
 		mouse_pos.x *= 800.0f;
 		mouse_pos.y *= 600.0f;
@@ -364,7 +366,7 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		{
 			Hero->r = 1.0f;
 			Hero->g = 1.0f;
-			Hero->b = 0.0f;
+			Hero->b = 1.0f;
 		}
 
 
@@ -414,7 +416,7 @@ void build_render_frame(game_memory* Memory, float alpha, float elapsedTime)
 				if(Tile > 0)
 				{	
 					CmdDrawRectangle* rect = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_RECTANGLE, CmdDrawRectangle);
-					*rect = { j * TILE_WIDTH, ((ROW_TILE_COUNT - 1) - i) * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT, IndustrialTileset[5], true, 1.0f, 1.0f, 1.0f, 1.0f };
+					*rect = { j * TILE_WIDTH, ((ROW_TILE_COUNT - 1) - i) * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT, IndustrialTileset[Tile], true, 1.0f, 1.0f, 1.0f, 1.0f };
 				}
 			}
 		}

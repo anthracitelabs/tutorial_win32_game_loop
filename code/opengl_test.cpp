@@ -13,7 +13,7 @@ void gl_renderer_init(game_memory* Memory)
 	v3 camera = {10.0f, 12.0f, 30.0f};
 
 	// Projection matrix: 45° Field of View, 4:3 ratio, display range: 0.1 unit <-> 100 units
-	m4x4 P = Perspective(60.0f, (float) 800.0f / (float)600.0f, 0.1f, 100.0f);
+	m4x4 P = Perspective(60.0f, (float) 1600.0f / (float)900.0f, 0.1f, 100.0f);
 
 	v3 eye = {camera.x , camera.y, camera.z};	// Camera is at same as above in World Space
 	v3 center = {camera.x , camera.y, 0.0f};	// and looks at the origin
@@ -190,7 +190,7 @@ void gl_renderer_execute(game_memory* Memory)
 						 v3 up = {0.0f, 1.0f, 0.0f};		// Head is up (set to 0,-1,0 to look upside-down)
 						 m4x4 V = LookAt(eye, center, up);
 						 m4x4 M = Identity();
-						 m4x4 P = Perspective(60.0f, (float) 800.0f / (float)600.0f, 0.1f, 100.0f);
+						 m4x4 P = Perspective(60.0f, (float) 1600.0f / (float)900.0f, 0.1f, 100.0f);
 						 myMVP = P * V * M;
 						 break;
 					 }

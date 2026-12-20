@@ -318,7 +318,7 @@ bool DebugOverlay_DrawTilePicker(int tile_width, int tile_height, float display_
     ImGui::InvisibleButton("##TilePickerCanvas", scaled_size);
 
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
-
+    
     // 4. Handle hover and click math
     if (ImGui::IsItemHovered())
     {
