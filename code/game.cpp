@@ -1,6 +1,6 @@
 #include "game_world.h"
 #include "industrial_tiles.h"
-
+#include "game_input.h"
 
 
 void InitGame(game_memory* GameMemory, float dt)
@@ -75,6 +75,10 @@ void InitGame(game_memory* GameMemory, float dt)
 	Hero->anim.timer = 0.0f;
 	Hero->anim.finished = false;
 
+	Hero->r = 1.0f;
+	Hero->g = 1.0f;
+	Hero->b = 1.0f;
+			
 	Camera = PushStruct(&GameState->WorldArena, camera);
 	Camera->pos.x = 3.0f;
 	Camera->pos.y = 3.0f;
@@ -167,112 +171,19 @@ void GameFrame(game_memory* Memory, game_input* Input)
 	{
 		game_state *GameState = (game_state *)Memory->PermanentStorage;
 
-		v2 move_dir = { 0.0f, 0.0f };
-		v2 camera_move_dir = { 0.0f, 0.0f };		
+		// process platform inputs into InputsForTick struct
+		input_tick(Input, &InputResults);
+		
+		if(InputResults.move_dir.x == -1.0f)
+			Hero->faceRight = false;
+		else
+			Hero->faceRight = true;
 
-		mouse_pre_pos.x = mouse_pos.x;
-		mouse_pre_pos.y = mouse_pos.y;
-		mouse_pos.x = Input->Mouse.x;
-		mouse_pos.y = Input->Mouse.y;
-
-		bool jumpPressed = false;
-		bool jumpHeld = false;
-
-		for(int ControllerIndex = 0; ControllerIndex < ArrayCount(Input->Controllers); ++ControllerIndex)
-		{
-			game_controller_input *Controller = &Input->Controllers[ControllerIndex];
-			if(Controller->IsConnected)
-			{
-				if(Controller->IsAnalog)
-				{
-					// Analog movement tuning
-					// GameState->BlueOffset += (int)(4.0f*Controller->StickAverageX)
-					// GameState->ToneHz = 256 + (int)(128.0f*Controller->StickAverageY)
-				}
-				else
-				{
-					// Digital movement tuning
-					if(IsDown(Controller->MoveLeft))
-					{
-						move_dir.x = -1.0f;
-						Hero->faceRight = false;
-					}
-
-					if(IsDown(Controller->MoveRight))
-					{
-						move_dir.x = 1.0f;
-						Hero->faceRight = true;
-					}
-
-					/*if(IsDown(Controller->MoveUp))
-					  {
-					  move_dir.y = -1.0f;
-					  }
-
-					  if(IsDown(Controller->MoveDown))
-					  {
-					  move_dir.y = +1.0f;
-					  }*/
-
-					if(IsDown(Controller->Button_A))
-					{
-						camera_move_dir.y = 1.0f;
-					}
-					if(IsDown(Controller->Button_B))
-					{
-						camera_move_dir.y = -1.0f;
-					}
-					if(IsDown(Controller->Button_X))
-					{
-						camera_move_dir.x = -1.0f;
-					}
-					if(IsDown(Controller->Button_Y))
-					{
-						camera_move_dir.x = 1.0f;
-					}
-				}
-
-				// In your player controller / action interpretation code
-				if (WasPressed(Controller->MoveUp))
-				{
-					ui_r = 0.3f;	
-					ui_g = 0.9f;	
-					ui_b = 0.3f;	
-					jumpPressed = true;
-				}
-
-				if (IsDown(Controller->MoveUp))
-				{
-					jumpHeld = true;
-				}
-
-				if (WasReleased(Controller->MoveUp))
-				{
-					ui_r = 0.3f;	
-					ui_g = 0.3f;	
-					ui_b = 0.3f;	
-				}
-
-				if(WasPressed(Controller->RightShoulder)) // fire
-				{
-					// GameState->GreenOffset += 1;
-				}
-			}
-
-		}
-
-		/*float length_sq = (move_dir.x * move_dir.x) + (move_dir.y * move_dir.y);
-		  if (length_sq > 1.0f) {
-		  float length = sqrtf(length_sq);
-		  move_dir.x /= length;
-		  move_dir.y /= length;
-		  }*/
-
-		float camera_length_sq = (camera_move_dir.x * camera_move_dir.x) + (camera_move_dir.y * camera_move_dir.y);
+		float camera_length_sq = (InputResults.camera_move_dir.x * InputResults.camera_move_dir.x) + (InputResults.camera_move_dir.y * InputResults.camera_move_dir.y);
 		if (camera_length_sq > 1.0f) {
 			float camera_length = sqrtf(camera_length_sq);
-			camera_move_dir.x /= camera_length;
-			camera_move_dir.y /= camera_length;
+			InputResults.camera_move_dir.x /= camera_length;
+			InputResults.camera_move_dir.y /= camera_length;
 		}
 
 		Hero->pre_pos = Hero->box.center;
@@ -284,7 +195,7 @@ void GameFrame(game_memory* Memory, game_input* Input)
 			Hero->coyoteTimer = max_float(0.0f, Hero->coyoteTimer - GameState->dt);
 		}
 
-		if (jumpPressed) {
+		if (InputResults.jumpPressed) {
 			Hero->jumpBufferTimer = Hero->jumpBufferTimerDuration;
 		} else {
 			Hero->jumpBufferTimer = max_float(0.0f, Hero->jumpBufferTimer - GameState->dt);
@@ -303,7 +214,7 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		// 1. Determine active gravity for this tick
 		float gravity = Hero->ascentGravity;
 
-		bool isEarlyRelease = (Hero->V.y < 0.0f && !jumpHeld);
+		bool isEarlyRelease = (Hero->V.y < 0.0f && !InputResults.jumpHeld);
 
 		if (Hero->V.y > 0.0f) {
 			// Falling past the apex
@@ -324,11 +235,8 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		float dy = Hero->V.y * GameState->dt + 0.5f * gravity * GameState->dt * GameState->dt;
 		Hero->V.y += gravity * GameState->dt;
 
-
-		//Hero->V.x = Hero->moveSpeed; // TODO: will be calculated properly with acceleration induced integration
-		update_horizontal_velocity(Hero, move_dir.x, GameState->dt);
+		update_horizontal_velocity(Hero, InputResults.move_dir.x, GameState->dt);
 		float dx = Hero->V.x * GameState->dt;
-
 
 		// Clamp downward velocity to terminal velocity
 		if (Hero->V.y > Hero->maxFallSpeed) {
@@ -348,30 +256,16 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		Camera->pos.x = Hero->box.center.x;
 		Camera->pos.y = ROW_TILE_COUNT * TILE_HEIGHT - Hero->box.center.y;
 
-		mouse_pos.x *= 800.0f;
-		mouse_pos.y *= 600.0f;
+		InputResults.mouse_pos.x *= 800.0f;
+		InputResults.mouse_pos.y *= 600.0f;
 		//SDL_Log("Mouse: x=%.1f y=%.1f", mouse_pos.x, mouse_pos.y);
 		// write_sound_output_buffer();
 
 		// write_render_buffer();
 		//RenderGame(GameState);
 
-		if(Hero->onGround) 
-		{
-			Hero->r = 1.0f;
-			Hero->g = 1.0f;
-			Hero->b = 1.0f;
-		}
-		else
-		{
-			Hero->r = 1.0f;
-			Hero->g = 1.0f;
-			Hero->b = 1.0f;
-		}
-
-
-    		UpdatePlayerAnimation(Hero); // Select Animation (read final entity flags and velocities to pick the clip)
-    		UpdateAnimator(&Hero->anim, clips, GameState->dt); // Advance Frame Timer (increment timer by dt and step currentFrame)
+    	UpdatePlayerAnimation(Hero); // Select Animation (read final entity flags and velocities to pick the clip)
+    	UpdateAnimator(&Hero->anim, clips, GameState->dt); // Advance Frame Timer (increment timer by dt and step currentFrame)
 
 		// Draw player hitbox and velocity vector (compiles to nothing in release)
 		//DEBUG_DRAW_RECT(100.0f, 100.0f, 100.0f, 100.0f, 0x00FF00FF);
