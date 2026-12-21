@@ -91,7 +91,7 @@ struct frame
 typedef enum {
 	CMD_CLEAR = 1,
 	CMD_DRAW_RECTANGLE, 
-	CMD_DRAW_MOUSE, 
+	CMD_DRAW_UI, 
 	CMD_CAMERA
 } CmdType;
 
@@ -113,8 +113,9 @@ typedef struct {
 
 typedef struct {
     float x, y, w, h;
+    frame Frame;
     float r, g, b, a;
-} CmdDrawMouse;
+} CmdDrawUI;
 
 typedef struct {
     float x, y, z;

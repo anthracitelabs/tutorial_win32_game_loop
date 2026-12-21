@@ -331,15 +331,31 @@ void build_render_frame(game_memory* Memory, float alpha, float elapsedTime)
 		////////////////////////////////////////
 		// FINALLY UI ELEMENTS
 		////////////////////////////////////////
-		// draw mouse
-		//float mouse_x = mouse_pos.x * alpha + mouse_pre_pos.x * (1.0f - alpha);
-		//float mouse_y = mouse_pos.y * alpha + mouse_pre_pos.y * (1.0f - alpha);
-		//CmdDrawMouse* mouse_rect = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_MOUSE, CmdDrawMouse);
-		//*mouse_rect = { mouse_pos.x, mouse_pos.y, 25.0f, 25.0f, 0.7f, 0.6f, 0.2f, 1.0f };
-		
-		//CmdDrawMouse* ui_rect1 = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_MOUSE, CmdDrawMouse);
-		//*ui_rect1 = { 25.0f, 100.0f, 40.0f, 40.0f, ui_r, ui_g, ui_b, 1.0f };
-		
+		// draw tileset
+		float tile_x = 0.0f;
+		float tile_y = 0.0f;
+		float max_height = 0.0f;
+		for(size_t i = 0; i < 359; i++)
+		{
+			CmdDrawUI* tile_rect = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_UI, CmdDrawUI);
+			*tile_rect = { tile_x, tile_y, (float)IndustrialTileset[i].w, (float)IndustrialTileset[i].h, IndustrialTileset[360], 0.62f, 0.125f, 0.94f, 1.0f };
+			
+			CmdDrawUI* tile_frame = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_UI, CmdDrawUI);
+			*tile_frame = { tile_x, tile_y, (float)IndustrialTileset[i].w, (float)IndustrialTileset[i].h, IndustrialTileset[i], 1.0f, 1.0f, 1.0f, 1.0f };
+
+			tile_x += IndustrialTileset[i].w;
+			if(IndustrialTileset[i].h > max_height)
+			{
+				max_height = IndustrialTileset[i].h;
+			}
+			if(i % 10 == 0 && i > 9)
+			{
+				tile_y += max_height;
+				tile_x = 0.0f;
+				max_height = 0.0f;
+			}
+		}
+
 		//SDL_Log("Command Buffer Arena pushed to offset %d\n", GameState->CommandBufferArena.Offset);
 	}
 }
