@@ -74,8 +74,18 @@ struct camera
 
 hero_entity *Hero;
 camera *Camera;
-v2 mouse_pos;
-v2 mouse_pre_pos;
+
+struct InputsForTick
+{
+	v2 move_dir;
+	v2 camera_move_dir;
+	v2 mouse_pos;
+	v2 mouse_pre_pos;
+	bool jumpPressed;
+	bool jumpHeld;
+};
+
+InputsForTick InputResults;
 
 float ui_r, ui_g, ui_b;
 
