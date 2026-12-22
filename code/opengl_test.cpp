@@ -151,7 +151,7 @@ void gl_renderer_init(game_memory* Memory)
 
 }
 
-void gl_renderer_execute(game_memory* Memory) 
+void gl_renderer_execute(game_memory* Memory, frame_buffer_dimensions* fb_dimensions) 
 {
 	glUseProgram(r.shader_program);
 	
@@ -292,8 +292,26 @@ void gl_renderer_execute(game_memory* Memory)
 
 	// 5. Draw Call 2: UI Projection (starts at vertex index = world_vertex_count)
 	if (ui_vertex_count > 0) {
+	
+		float ui_x = 0.0f;
+		float ui_y = 0.0f;
+		float ui_w = 500.0f;
+		float ui_h = 500.0f;
+			
+		// Convert top-left UI rect (ui_x, ui_y, ui_w, ui_h) to OpenGL lower-left framebuffer coords.
+		GLint scissor_x = (GLint)(ui_x * fb_dimensions->dpi_scale);
+		GLint scissor_y = (GLint)(fb_dimensions->frame_buffer_height - (ui_y + ui_h) * fb_dimensions->dpi_scale);
+		GLsizei scissor_w = (GLsizei)(ui_w * fb_dimensions->dpi_scale);
+		GLsizei scissor_h = (GLsizei)(ui_h * fb_dimensions->dpi_scale);
+
+		glEnable(GL_SCISSOR_TEST);
+
+		glScissor(scissor_x, scissor_y, scissor_w, scissor_h);
+
 		glUniformMatrix4fv(MatrixID, 1, GL_FALSE, &ortho[0]);
 		glDrawArrays(GL_TRIANGLES, world_vertex_count, ui_vertex_count);
+
+		glDisable(GL_SCISSOR_TEST);
 	}
 
 	// Reset counts for the next frame

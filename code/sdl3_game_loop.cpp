@@ -187,7 +187,11 @@ int main(int argc, char* argv[])
 
 	DEBUG_OVERLAY_INIT(Window, gl_context); // Calls ImGui::CreateContext() & backend init
 	DEBUG_OVERLAY_SET_CAMERA(ortho, 640.0f, 480.0f);
+
+	frame_buffer_dimensions fb_dimensions = {};
 	
+	GetFramebufferDimensions(Window, &fb_dimensions);
+
 	// Persistent across render frames
 	game_input FrameInput = {};
 	game_input SimInput = {};
@@ -206,7 +210,7 @@ int main(int argc, char* argv[])
         BeginFrameInput(&FrameInput);
 
 		//input(OldInput, NewInput, Window, GlobalRunning);
-		SDLProcessPendingMessages(&FrameInput, Window, GlobalRunning);
+		SDLProcessPendingMessages(&FrameInput, Window, GlobalRunning, &fb_dimensions);
 		
 		// TODO: get input for debug toggle
 		//if (input.toggle_debug_pressed) {
@@ -252,7 +256,7 @@ int main(int argc, char* argv[])
 
 		//printf("\racc = %.2f vel = %.2f x = %.2f y = %.2f", state.a, state.v, state.x, state.y);
 		
-		gl_renderer_execute(&GameMemory);
+		gl_renderer_execute(&GameMemory, &fb_dimensions);
 		
 		DEBUG_TEXT(3.0f, 200.0f, "FPS : %d | TPS : %d\r", one_second_fps, one_second_tps);
 

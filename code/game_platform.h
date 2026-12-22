@@ -88,6 +88,13 @@ struct frame
 	int w, h;
 };
 
+struct frame_buffer_dimensions
+{
+	int frame_buffer_width;
+	int frame_buffer_height;
+	float dpi_scale;
+};
+
 typedef enum {
 	CMD_CLEAR = 1,
 	CMD_DRAW_RECTANGLE, 

@@ -54,7 +54,18 @@ static void SDLProcessKeyboardMessage(game_button_state *NewState, bool IsDown)
     }
 }
 
-void SDLProcessPendingMessages(game_input *FrameInput, SDL_Window* Window, bool& GlobalRunning)
+inline void GetFramebufferDimensions(SDL_Window* Window, frame_buffer_dimensions* fb_dimensions)
+{
+	SDL_GetWindowSizeInPixels(Window, &fb_dimensions->frame_buffer_width, &fb_dimensions->frame_buffer_height);
+
+	// Pick the scale factor that matches your UI's coordinate space:
+	float pixel_density = SDL_GetWindowPixelDensity(Window); // Window points -> Framebuffer pixels
+	float display_scale = SDL_GetWindowDisplayScale(Window); // DPI-independent UI units -> Framebuffer pixels
+
+	fb_dimensions->dpi_scale = pixel_density;//display_scale;
+}
+
+void SDLProcessPendingMessages(game_input *FrameInput, SDL_Window* Window, bool& GlobalRunning, frame_buffer_dimensions* fb_dimensions)
 {
 	SDL_Event Event;
 	while (SDL_PollEvent(&Event)) 
@@ -172,6 +183,7 @@ void SDLProcessPendingMessages(game_input *FrameInput, SDL_Window* Window, bool&
 			case SDL_EVENT_WINDOW_RESIZED:
 							{
 								glViewport(0, 0, Event.window.data1, Event.window.data2);
+								GetFramebufferDimensions(Window, fb_dimensions);
 							} break;
 
 			case SDL_EVENT_QUIT:
