@@ -14,7 +14,8 @@ void input_tick(game_input* Input, InputsForTick* Results)
 	Results->mouse_pre_pos.y = Results->mouse_pos.y;
 	Results->mouse_pos.x = Input->Mouse.x;
 	Results->mouse_pos.y = Input->Mouse.y;
-
+	Results->mouse_wheel = Input->MouseWheel;
+	
 	Results->jumpPressed = false;
 	Results->jumpHeld = false;
 
