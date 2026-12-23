@@ -1,38 +1,9 @@
 #include "opengl_test.h"
 
+const float BASE_H = 360.0f;
 
-void gl_renderer_init(game_memory* Memory) 
+void calculate_ortho(float screenWidth, float screenHeight)
 {
-	game_state *GameState = (game_state *)Memory->PermanentStorage;
-	WorldVertices = (Vertex *)GameState->WorldGraphicsMemoryArena.Buffer;
-	UIVertices = (Vertex *)GameState->UIGraphicsMemoryArena.Buffer;
-	world_vertex_count = 0;
-	ui_vertex_count = 0;
-	
-	// set up matrix
-	v3 camera = {10.0f, 12.0f, 30.0f};
-
-	// Projection matrix: 45° Field of View, 4:3 ratio, display range: 0.1 unit <-> 100 units
-	m4x4 P = Perspective(60.0f, (float) 1600.0f / (float)900.0f, 0.1f, 100.0f);
-
-	v3 eye = {camera.x , camera.y, camera.z};	// Camera is at same as above in World Space
-	v3 center = {camera.x , camera.y, 0.0f};	// and looks at the origin
-	v3 up = {0.0f, 1.0f, 0.0f};		// Head is up (set to 0,-1,0 to look upside-down)
-
-	// Camera matrix
-	m4x4 V = LookAt(eye, center, up);
-
-	// Model matrix: an identity matrix (model will be at the origin)
-	m4x4 M = Identity();
-
-	// Our ModelViewProjection: multiplication of our 3 matrices
-	myMVP = P * V * M;
-
-	// Orthographic Projection setup
-	float screenWidth = 800;
-	float screenHeight = 600;
-	//glViewport(0, 0, 800, 600);
-
 	// Screen / logical UI bounds (Top-Left Origin: (0,0) top-left, +X right, +Y down)
 	float L = 0.0f;                 // Left
 	float R = (float)screenWidth;   // Right (e.g., 800.0f)
@@ -65,6 +36,34 @@ void gl_renderer_init(game_memory* Memory)
 	ortho[13] = -(T + B) / (T - B);
 	ortho[14] = -(F + N) / (F - N);
 	ortho[15] = 1.0f;
+}
+
+void gl_renderer_init(game_memory* Memory) 
+{
+	game_state *GameState = (game_state *)Memory->PermanentStorage;
+	WorldVertices = (Vertex *)GameState->WorldGraphicsMemoryArena.Buffer;
+	UIVertices = (Vertex *)GameState->UIGraphicsMemoryArena.Buffer;
+	world_vertex_count = 0;
+	ui_vertex_count = 0;
+	
+	// set up matrix
+	v3 camera = {10.0f, 12.0f, 30.0f};
+
+	// Projection matrix: 45° Field of View, 4:3 ratio, display range: 0.1 unit <-> 100 units
+	m4x4 P = Perspective(60.0f, (float) 16.0f / (float)9.0f, 0.1f, 100.0f);
+
+	v3 eye = {camera.x , camera.y, camera.z};	// Camera is at same as above in World Space
+	v3 center = {camera.x , camera.y, 0.0f};	// and looks at the origin
+	v3 up = {0.0f, 1.0f, 0.0f};		// Head is up (set to 0,-1,0 to look upside-down)
+
+	// Camera matrix
+	m4x4 V = LookAt(eye, center, up);
+
+	// Model matrix: an identity matrix (model will be at the origin)
+	m4x4 M = Identity();
+
+	// Our ModelViewProjection: multiplication of our 3 matrices
+	myMVP = P * V * M;
 
 	// 1. Compile Shaders
 	GLuint vs = glCreateShader(GL_VERTEX_SHADER);
@@ -151,7 +150,7 @@ void gl_renderer_init(game_memory* Memory)
 
 }
 
-void gl_renderer_execute(game_memory* Memory, frame_buffer_dimensions* fb_dimensions) 
+void gl_renderer_execute(game_memory* Memory, frame_buffer_dimensions* fb_dimensions, UIScrollView* ScrollView) 
 {
 	glUseProgram(r.shader_program);
 	
@@ -167,6 +166,8 @@ void gl_renderer_execute(game_memory* Memory, frame_buffer_dimensions* fb_dimens
 	Vertex* ui_vertex_ptr = UIVertices;
 	ResetArena(&GameState->WorldGraphicsMemoryArena);
 	ResetArena(&GameState->UIGraphicsMemoryArena);
+	
+	glViewport(0, 0, fb_dimensions->frame_buffer_width, fb_dimensions->frame_buffer_height);
 	
 	while (ptr < end) {
 		uintptr_t raw_addr = (uintptr_t)ptr;
@@ -190,7 +191,7 @@ void gl_renderer_execute(game_memory* Memory, frame_buffer_dimensions* fb_dimens
 						 v3 up = {0.0f, 1.0f, 0.0f};		// Head is up (set to 0,-1,0 to look upside-down)
 						 m4x4 V = LookAt(eye, center, up);
 						 m4x4 M = Identity();
-						 m4x4 P = Perspective(60.0f, (float) 1600.0f / (float)900.0f, 0.1f, 100.0f);
+						 m4x4 P = Perspective(60.0f, (float)fb_dimensions->frame_buffer_width / (float)fb_dimensions->frame_buffer_height, 0.1f, 100.0f);
 						 myMVP = P * V * M;
 						 break;
 					 }
@@ -228,12 +229,29 @@ void gl_renderer_execute(game_memory* Memory, frame_buffer_dimensions* fb_dimens
 							 break;
 					}
 			case CMD_DRAW_UI: {
+						
 						  const CmdDrawUI* cmd = (const CmdDrawUI*)payload;
+						  
+						  float cursor_y = ScrollView->view_rect.y - ScrollView->scroll_y;
+						  
 						  float x0 = cmd->x;
-						  float y0 = cmd->y;
+						  float y0 = cmd->y + cursor_y;
 						  float x1 = cmd->x + cmd->w;
-						  float y1 = cmd->y + cmd->h;
-
+						  float y1 = cmd->y + cmd->h + cursor_y;
+							
+						  float r = cmd->r;
+						  float g = cmd->g;
+						  float b = cmd->b;
+						  Rect item_rect = {x0, y0, cmd->w, cmd->h};
+						  float ui_scale = (float)fb_dimensions->window_height / BASE_H;
+						  v2 m = {(ScrollView->mouse_pos.x * (float)fb_dimensions->frame_buffer_width) / ui_scale, (ScrollView->mouse_pos.y * (float)fb_dimensions->frame_buffer_height) / ui_scale};
+						  if(PointInRect(m, item_rect))
+						  {
+							  r = 1.0f;
+							  g = 1.0f;
+							  b = 0.0f;
+						  }
+						  
 						  float tex_ulx = (cmd->Frame.x / (float)GameState->Image->width); 
 						  float tex_uly = (cmd->Frame.y / (float)GameState->Image->height);
 						  float tex_lrx = ((cmd->Frame.x + cmd->Frame.w) / (float)GameState->Image->width); 
@@ -241,17 +259,17 @@ void gl_renderer_execute(game_memory* Memory, frame_buffer_dimensions* fb_dimens
 
 						  // Build 2 triangles (6 vertices)
 						  ui_vertex_ptr = PushStruct(&GameState->UIGraphicsMemoryArena, Vertex);	
-						  *ui_vertex_ptr = { x0, y0, tex_ulx, tex_uly, cmd->r, cmd->g, cmd->b, cmd->a };
+						  *ui_vertex_ptr = { x0, y0, tex_ulx, tex_uly, r, g, b, cmd->a };
 						  ui_vertex_ptr = PushStruct(&GameState->UIGraphicsMemoryArena, Vertex);	
-						  *ui_vertex_ptr = { x1, y0, tex_lrx, tex_uly, cmd->r, cmd->g, cmd->b, cmd->a };
+						  *ui_vertex_ptr = { x1, y0, tex_lrx, tex_uly, r, g, b, cmd->a };
 						  ui_vertex_ptr = PushStruct(&GameState->UIGraphicsMemoryArena, Vertex);	
-						  *ui_vertex_ptr = { x1, y1, tex_lrx, tex_lry, cmd->r, cmd->g, cmd->b, cmd->a };
+						  *ui_vertex_ptr = { x1, y1, tex_lrx, tex_lry, r, g, b, cmd->a };
 						  ui_vertex_ptr = PushStruct(&GameState->UIGraphicsMemoryArena, Vertex);	
-						  *ui_vertex_ptr = { x0, y0, tex_ulx, tex_uly, cmd->r, cmd->g, cmd->b, cmd->a };
+						  *ui_vertex_ptr = { x0, y0, tex_ulx, tex_uly, r, g, b, cmd->a };
 						  ui_vertex_ptr = PushStruct(&GameState->UIGraphicsMemoryArena, Vertex);	
-						  *ui_vertex_ptr = { x1, y1, tex_lrx, tex_lry, cmd->r, cmd->g, cmd->b, cmd->a };
+						  *ui_vertex_ptr = { x1, y1, tex_lrx, tex_lry, r, g, b, cmd->a };
 						  ui_vertex_ptr = PushStruct(&GameState->UIGraphicsMemoryArena, Vertex);	
-						  *ui_vertex_ptr = { x0, y1, tex_ulx, tex_lry, cmd->r, cmd->g, cmd->b, cmd->a };
+						  *ui_vertex_ptr = { x0, y1, tex_ulx, tex_lry, r, g, b, cmd->a };
 
 						  ui_vertex_count += 6;
 
@@ -293,21 +311,28 @@ void gl_renderer_execute(game_memory* Memory, frame_buffer_dimensions* fb_dimens
 	// 5. Draw Call 2: UI Projection (starts at vertex index = world_vertex_count)
 	if (ui_vertex_count > 0) {
 	
-		float ui_x = 0.0f;
-		float ui_y = 0.0f;
-		float ui_w = 500.0f;
-		float ui_h = 500.0f;
+		float ui_x = ScrollView->view_rect.x;
+		float ui_y = ScrollView->view_rect.y;
+		float ui_w = ScrollView->view_rect.w;
+		float ui_h = ScrollView->view_rect.h;
 			
 		// Convert top-left UI rect (ui_x, ui_y, ui_w, ui_h) to OpenGL lower-left framebuffer coords.
 		GLint scissor_x = (GLint)(ui_x * fb_dimensions->dpi_scale);
 		GLint scissor_y = (GLint)(fb_dimensions->frame_buffer_height - (ui_y + ui_h) * fb_dimensions->dpi_scale);
 		GLsizei scissor_w = (GLsizei)(ui_w * fb_dimensions->dpi_scale);
 		GLsizei scissor_h = (GLsizei)(ui_h * fb_dimensions->dpi_scale);
-
+		
 		glEnable(GL_SCISSOR_TEST);
 
 		glScissor(scissor_x, scissor_y, scissor_w, scissor_h);
-
+		
+		
+		float ui_scale = (float)fb_dimensions->window_height / BASE_H;
+		// Virtual height stays 720; virtual width adapts to the window's aspect ratio
+		float virtual_w = (float)fb_dimensions->window_width / ui_scale;
+		
+		calculate_ortho(virtual_w, BASE_H);
+		
 		glUniformMatrix4fv(MatrixID, 1, GL_FALSE, &ortho[0]);
 		glDrawArrays(GL_TRIANGLES, world_vertex_count, ui_vertex_count);
 
