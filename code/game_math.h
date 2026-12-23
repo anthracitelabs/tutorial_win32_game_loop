@@ -29,6 +29,11 @@ struct v4
 	float w;
 };
 
+struct Rect 
+{
+	float x, y, w, h;
+};
+
 /*
 | Index | Component |
 | -------- | -------- |
@@ -410,6 +415,11 @@ inline m4x4 Perspective(float fovy_degrees, float aspect, float zNear, float zFa
     Result.Elements[14] = -(2.0f * zFar * zNear) / (zFar - zNear);
 
 	return Result;
+}
+
+inline bool PointInRect(v2 p, Rect r) {
+    return (p.x >= r.x) && (p.x <= (r.x + r.w)) &&
+           (p.y >= r.y) && (p.y <= (r.y + r.h));
 }
 
 #endif
