@@ -4,7 +4,6 @@
 #include "game_platform.h"
 #include "game_animation.h"
 
-
 #define WORLD_ARENA_SIZE	1000000
 #define COMMAND_BUFFER_ARENA_SIZE	1000000
 #define WORLD_GRAPHICS_MEMORY_ARENA_SIZE	1000000
@@ -83,6 +82,10 @@ struct InputsForTick
 	v2 mouse_pre_pos;
 	bool jumpPressed;
 	bool jumpHeld;
+	float mouse_wheel;
+	v2 click_coord;
+	bool mouse_down;	// TODO: not implemented yet!
+	bool mouse_pressed; // TODO: not implemented yet!
 };
 
 InputsForTick InputResults;
@@ -160,4 +163,5 @@ void UpdatePlayerAnimation(hero_entity* player) {
         PlayAnimation(&player->anim, ANIM_IDLE);
     }
 }
+
 #endif
