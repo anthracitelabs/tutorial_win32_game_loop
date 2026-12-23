@@ -180,18 +180,27 @@ int main(int argc, char* argv[])
 	// ------------------------------------
 	// GAME MEMORY ALLOCATION SECTION
 	// ------------------------------------
-
+	
 	gl_renderer_init(&GameMemory);
 
 	// initialize Gamepad 
-
-	DEBUG_OVERLAY_INIT(Window, gl_context); // Calls ImGui::CreateContext() & backend init
-	DEBUG_OVERLAY_SET_CAMERA(ortho, 640.0f, 480.0f);
 
 	frame_buffer_dimensions fb_dimensions = {};
 	
 	GetFramebufferDimensions(Window, &fb_dimensions);
 
+	DEBUG_OVERLAY_INIT(Window, gl_context); // Calls ImGui::CreateContext() & backend init
+	DEBUG_OVERLAY_SET_CAMERA(ortho, fb_dimensions.frame_buffer_width, fb_dimensions.frame_buffer_height);
+	
+	UIScrollView ScrollView = {0};
+	ScrollView.view_rect.x = 0.0f;
+	ScrollView.view_rect.y = 0.0f;
+	ScrollView.view_rect.w = 500.0f;
+	ScrollView.view_rect.h = 500.0f;
+	ScrollView.content_h = 1000.0f;         // Total height of scrollable items
+    ScrollView.scroll_y = 0.0f;          	// Current rendered scroll offset
+    ScrollView.target_scroll_y = 0.0f;   	// Target offset for smooth wheel scrolling
+	
 	// Persistent across render frames
 	game_input FrameInput = {};
 	game_input SimInput = {};
@@ -232,7 +241,7 @@ int main(int argc, char* argv[])
 		accumulator += elapsedTime;
 
 		// 2. Start ImGui frame (NewFrame() for backends + ImGui::NewFrame())
-        DEBUG_OVERLAY_BEGIN_FRAME(640.0f, 480.0f, 1.0f, 1.0f, accumulator);
+        DEBUG_OVERLAY_BEGIN_FRAME(fb_dimensions.frame_buffer_width, fb_dimensions.frame_buffer_height, 1.0f, 1.0f, accumulator);
 		
 		#if ENABLE_DEBUG_OVERLAY
 		TweakParameters();
@@ -241,7 +250,7 @@ int main(int argc, char* argv[])
 		
 		while(accumulator >= dt)
 		{
-			GameFrame(&GameMemory, &SimInput);
+			GameFrame(&GameMemory, &SimInput, &ScrollView);
 			ConsumeSimTransitions(&SimInput);
 
 			t += dt;
@@ -256,7 +265,7 @@ int main(int argc, char* argv[])
 
 		//printf("\racc = %.2f vel = %.2f x = %.2f y = %.2f", state.a, state.v, state.x, state.y);
 		
-		gl_renderer_execute(&GameMemory, &fb_dimensions);
+		gl_renderer_execute(&GameMemory, &fb_dimensions, &ScrollView);
 		
 		DEBUG_TEXT(3.0f, 200.0f, "FPS : %d | TPS : %d\r", one_second_fps, one_second_tps);
 
