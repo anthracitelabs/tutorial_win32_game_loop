@@ -105,7 +105,7 @@ void InitGame(game_memory* GameMemory, float dt)
 	GameState->Image->width = temp.width;
 	GameState->Image->height = temp.height;
 	// TODO Contents should be copied to memory arena!!!!
-		
+			
 	DEBUG_INITIALIZE_TILESET((unsigned char *)GameState->Image->Contents, GameState->Image->width, GameState->Image->height);
 #if ENABLE_DEBUG_OVERLAY
 	atlas_width = GameState->Image->width;
@@ -165,7 +165,7 @@ void ShowTilePicker()
 }
 #endif
 
-void GameFrame(game_memory* Memory, game_input* Input)
+void GameFrame(game_memory* Memory, game_input* Input, UIScrollView* ScrollView)
 {
 	if(Memory->IsInitialized)
 	{
@@ -256,8 +256,8 @@ void GameFrame(game_memory* Memory, game_input* Input)
 		Camera->pos.x = Hero->box.center.x;
 		Camera->pos.y = ROW_TILE_COUNT * TILE_HEIGHT - Hero->box.center.y;
 
-		InputResults.mouse_pos.x *= 800.0f;
-		InputResults.mouse_pos.y *= 600.0f;
+		//InputResults.mouse_pos.x *= 800.0f;
+		//InputResults.mouse_pos.y *= 600.0f;
 		//SDL_Log("Mouse: x=%.1f y=%.1f", mouse_pos.x, mouse_pos.y);
 		// write_sound_output_buffer();
 
@@ -267,6 +267,13 @@ void GameFrame(game_memory* Memory, game_input* Input)
     	UpdatePlayerAnimation(Hero); // Select Animation (read final entity flags and velocities to pick the clip)
     	UpdateAnimator(&Hero->anim, clips, GameState->dt); // Advance Frame Timer (increment timer by dt and step currentFrame)
 
+		ui_scroll_update(ScrollView, InputResults.mouse_pos, InputResults.mouse_wheel, InputResults.mouse_down, InputResults.mouse_pressed, GameState->dt);
+		
+		/*if(InputResults.mouse_wheel != 0.0f)
+		{
+			SDL_Log("Mouse wheel: %.1f pos: %.1f %.1f", InputResults.mouse_wheel, InputResults.mouse_pos.x, InputResults.mouse_pos.y);
+		}*/
+					
 		// Draw player hitbox and velocity vector (compiles to nothing in release)
 		//DEBUG_DRAW_RECT(100.0f, 100.0f, 100.0f, 100.0f, 0x00FF00FF);
 		//DEBUG_TEXT(3.0f, 10.0f, "Hero: (%.1f, %.1f)", Hero->V.x, Hero->V.y);
@@ -355,7 +362,7 @@ void build_render_frame(game_memory* Memory, float alpha, float elapsedTime)
 				max_height = 0.0f;
 			}
 		}
-
+		
 		//SDL_Log("Command Buffer Arena pushed to offset %d\n", GameState->CommandBufferArena.Offset);
 	}
 }
