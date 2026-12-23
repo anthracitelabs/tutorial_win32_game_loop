@@ -14,6 +14,7 @@ typedef signed long long   int64;
 typedef int32                b32; // Used explicitly for boolean values (padded to 32 bits for speed)
 
 #include "game_math.h"
+#include "ui_scroll_view.h"
 
 
 #define ArrayCount(Array) (sizeof(Array) / sizeof((Array)[0]))
@@ -93,6 +94,9 @@ struct frame_buffer_dimensions
 	int frame_buffer_width;
 	int frame_buffer_height;
 	float dpi_scale;
+	
+	int window_width;
+	int window_height;
 };
 
 typedef enum {
@@ -215,6 +219,8 @@ struct game_input	// ALL CONTROLLERS STORED IN A STRUCT
 	
 	v2 Mouse;
 	game_button_state MouseButtons[3];
+	v2 MouseLeftClickCoord;
+	float MouseWheel;
 };
 
 /*
