@@ -12,11 +12,14 @@ static void BeginFrameInput(game_input *FrameInput) {
     for (int m = 0; m < ArrayCount(FrameInput->MouseButtons); ++m) {
         FrameInput->MouseButtons[m].HalfTransitionCount = 0;
     }
+	
+	FrameInput->MouseWheel = 0.0f;
 }
 
 static void AccumulateSimInput(game_input *SimInput, const game_input *FrameInput) {
     SimInput->Mouse.x = FrameInput->Mouse.x;
     SimInput->Mouse.y = FrameInput->Mouse.y;
+	SimInput->MouseWheel = FrameInput->MouseWheel;
 
     for (int m = 0; m < ArrayCount(SimInput->MouseButtons); ++m) {
         SimInput->MouseButtons[m].EndedDown = FrameInput->MouseButtons[m].EndedDown;
@@ -44,6 +47,8 @@ static void ConsumeSimTransitions(game_input *SimInput) {
             SimInput->Controllers[c].Buttons[b].HalfTransitionCount = 0;
         }
     }
+	
+	SimInput->MouseWheel = 0.0f;
 }
 static void SDLProcessKeyboardMessage(game_button_state *NewState, bool IsDown)
 {
@@ -56,13 +61,17 @@ static void SDLProcessKeyboardMessage(game_button_state *NewState, bool IsDown)
 
 inline void GetFramebufferDimensions(SDL_Window* Window, frame_buffer_dimensions* fb_dimensions)
 {
+	// Logical client area size (matches mouse coordinates)
+	SDL_GetWindowSize(Window, &fb_dimensions->window_width, &fb_dimensions->window_height);
+
+	// Physical drawable size in pixels (use for glViewport & glScissor)
 	SDL_GetWindowSizeInPixels(Window, &fb_dimensions->frame_buffer_width, &fb_dimensions->frame_buffer_height);
 
 	// Pick the scale factor that matches your UI's coordinate space:
 	float pixel_density = SDL_GetWindowPixelDensity(Window); // Window points -> Framebuffer pixels
 	float display_scale = SDL_GetWindowDisplayScale(Window); // DPI-independent UI units -> Framebuffer pixels
 
-	fb_dimensions->dpi_scale = pixel_density;//display_scale;
+	fb_dimensions->dpi_scale = display_scale;
 }
 
 void SDLProcessPendingMessages(game_input *FrameInput, SDL_Window* Window, bool& GlobalRunning, frame_buffer_dimensions* fb_dimensions)
@@ -153,7 +162,7 @@ void SDLProcessPendingMessages(game_input *FrameInput, SDL_Window* Window, bool&
 									}
 								}
 							} break;
-
+			
 			case SDL_EVENT_MOUSE_MOTION:
 							{
 								// event.motion.x, event.motion.y, event.motion.xrel, event.motion.yrel
@@ -168,24 +177,59 @@ void SDLProcessPendingMessages(game_input *FrameInput, SDL_Window* Window, bool&
 
 							} break;
 
+			case SDL_EVENT_MOUSE_BUTTON_UP:
 			case SDL_EVENT_MOUSE_BUTTON_DOWN:
 							{
 								if (Event.button.button == SDL_BUTTON_LEFT) {
 									// Click at (event.button.x, event.button.y), count: event.button.clicks
+									FrameInput->MouseLeftClickCoord = {Event.button.x, Event.button.y};
+									
+									bool IsDown = (Event.type == SDL_EVENT_KEY_DOWN);
+									
+									if(FrameInput->MouseButtons[0].EndedDown != IsDown)
+									{
+										FrameInput->MouseButtons[0].EndedDown = IsDown;
+										++FrameInput->MouseButtons[0].HalfTransitionCount;
+									}
 								}
+								if (Event.button.button == SDL_BUTTON_MIDDLE) {
+									bool IsDown = (Event.type == SDL_EVENT_KEY_DOWN);
+									
+									if(FrameInput->MouseButtons[1].EndedDown != IsDown)
+									{
+										FrameInput->MouseButtons[1].EndedDown = IsDown;
+										++FrameInput->MouseButtons[1].HalfTransitionCount;
+									}
+								}
+								if (Event.button.button == SDL_BUTTON_RIGHT) {
+									bool IsDown = (Event.type == SDL_EVENT_KEY_DOWN);
+									
+									if(FrameInput->MouseButtons[2].EndedDown != IsDown)
+									{
+										FrameInput->MouseButtons[2].EndedDown = IsDown;
+										++FrameInput->MouseButtons[2].HalfTransitionCount;
+									}
+								}
+								
 							} break;
 
 			case SDL_EVENT_MOUSE_WHEEL:
 							{
-								// event.wheel.x, event.wheel.y
+								FrameInput->MouseWheel = Event.wheel.y;
 							} break;
 
 			case SDL_EVENT_WINDOW_RESIZED:
 							{
-								glViewport(0, 0, Event.window.data1, Event.window.data2);
+								//glViewport(0, 0, fb_dimensions->frame_buffer_width, fb_dimensions->frame_buffer_height);
 								GetFramebufferDimensions(Window, fb_dimensions);
 							} break;
-
+							
+			case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+							{
+								//glViewport(0, 0, fb_dimensions->frame_buffer_width, fb_dimensions->frame_buffer_height);
+								GetFramebufferDimensions(Window, fb_dimensions);
+							} break;
+							
 			case SDL_EVENT_QUIT:
 							{
 								GlobalRunning = false;
