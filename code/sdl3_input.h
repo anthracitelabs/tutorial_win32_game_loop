@@ -50,10 +50,9 @@ static void ConsumeSimTransitions(game_input *SimInput) {
 	
 	SimInput->MouseWheel = 0.0f;
 }
-static void SDLProcessKeyboardMessage(game_button_state *NewState, bool IsDown)
-{
-    if(NewState->EndedDown != IsDown)
-    {
+
+static void ProcessButtonEvent(game_button_state *NewState, bool IsDown) {
+    if (NewState->EndedDown != IsDown) {
         NewState->EndedDown = IsDown;
         ++NewState->HalfTransitionCount;
     }
@@ -118,43 +117,43 @@ void SDLProcessPendingMessages(game_input *FrameInput, SDL_Window* Window, bool&
 
 									if(KeyCode == SDL_SCANCODE_W)
 									{
-										SDLProcessKeyboardMessage(&KeyboardController->MoveUp, IsDown);
+										ProcessButtonEvent(&KeyboardController->MoveUp, IsDown);
 									}
 									if(KeyCode == SDL_SCANCODE_A)
 									{
-										SDLProcessKeyboardMessage(&KeyboardController->MoveLeft, IsDown);
+										ProcessButtonEvent(&KeyboardController->MoveLeft, IsDown);
 									}
 									if(KeyCode == SDL_SCANCODE_S)
 									{
-										SDLProcessKeyboardMessage(&KeyboardController->MoveDown, IsDown);
+										ProcessButtonEvent(&KeyboardController->MoveDown, IsDown);
 									}
 									if(KeyCode == SDL_SCANCODE_D)
 									{
-										SDLProcessKeyboardMessage(&KeyboardController->MoveRight, IsDown);
+										ProcessButtonEvent(&KeyboardController->MoveRight, IsDown);
 									}
 									if(KeyCode == SDL_SCANCODE_Q)
 									{
-										SDLProcessKeyboardMessage(&KeyboardController->LeftShoulder, IsDown);
+										ProcessButtonEvent(&KeyboardController->LeftShoulder, IsDown);
 									}
 									if(KeyCode == SDL_SCANCODE_E)
 									{
-										SDLProcessKeyboardMessage(&KeyboardController->RightShoulder, IsDown);
+										ProcessButtonEvent(&KeyboardController->RightShoulder, IsDown);
 									}
 									if(KeyCode == SDL_SCANCODE_UP)
 									{
-										SDLProcessKeyboardMessage(&KeyboardController->Button_A, IsDown);
+										ProcessButtonEvent(&KeyboardController->Button_A, IsDown);
 									}
 									if(KeyCode == SDL_SCANCODE_DOWN)
 									{
-										SDLProcessKeyboardMessage(&KeyboardController->Button_B, IsDown);
+										ProcessButtonEvent(&KeyboardController->Button_B, IsDown);
 									}
 									if(KeyCode == SDL_SCANCODE_LEFT)
 									{
-										SDLProcessKeyboardMessage(&KeyboardController->Button_X, IsDown);
+										ProcessButtonEvent(&KeyboardController->Button_X, IsDown);
 									}
 									if(KeyCode == SDL_SCANCODE_RIGHT)
 									{
-										SDLProcessKeyboardMessage(&KeyboardController->Button_Y, IsDown);
+										ProcessButtonEvent(&KeyboardController->Button_Y, IsDown);
 									}
 									if(KeyCode == SDL_SCANCODE_ESCAPE)
 									{
@@ -165,6 +164,11 @@ void SDLProcessPendingMessages(game_input *FrameInput, SDL_Window* Window, bool&
 			
 			case SDL_EVENT_MOUSE_MOTION:
 							{
+								/*
+								You only need to listen to SDL_EVENT_MOUSE_MOTION in two specific cases:
+								1. Relative mouse mode (FPS camera look): When the cursor is locked/hidden via SDL_SetWindowRelativeMouseMode, screen coordinates stop changing, so you accumulate Event.motion.xrel and Event.motion.yrel across all motion events in that frame.
+								2. Sub-frame pointer trails / drawing: When building a painting app or gesture recognizer where every intermediate coordinate between frames matters.
+								*/
 								// event.motion.x, event.motion.y, event.motion.xrel, event.motion.yrel
 								int winW, winH, pixW, pixH;
 								SDL_GetWindowSize(Window, &winW, &winH);
@@ -177,41 +181,20 @@ void SDLProcessPendingMessages(game_input *FrameInput, SDL_Window* Window, bool&
 
 							} break;
 
-			case SDL_EVENT_MOUSE_BUTTON_UP:
 			case SDL_EVENT_MOUSE_BUTTON_DOWN:
-							{
-								if (Event.button.button == SDL_BUTTON_LEFT) {
-									// Click at (event.button.x, event.button.y), count: event.button.clicks
-									FrameInput->MouseLeftClickCoord = {Event.button.x, Event.button.y};
-									
-									bool IsDown = (Event.type == SDL_EVENT_KEY_DOWN);
-									
-									if(FrameInput->MouseButtons[0].EndedDown != IsDown)
-									{
-										FrameInput->MouseButtons[0].EndedDown = IsDown;
-										++FrameInput->MouseButtons[0].HalfTransitionCount;
-									}
-								}
-								if (Event.button.button == SDL_BUTTON_MIDDLE) {
-									bool IsDown = (Event.type == SDL_EVENT_KEY_DOWN);
-									
-									if(FrameInput->MouseButtons[1].EndedDown != IsDown)
-									{
-										FrameInput->MouseButtons[1].EndedDown = IsDown;
-										++FrameInput->MouseButtons[1].HalfTransitionCount;
-									}
-								}
-								if (Event.button.button == SDL_BUTTON_RIGHT) {
-									bool IsDown = (Event.type == SDL_EVENT_KEY_DOWN);
-									
-									if(FrameInput->MouseButtons[2].EndedDown != IsDown)
-									{
-										FrameInput->MouseButtons[2].EndedDown = IsDown;
-										++FrameInput->MouseButtons[2].HalfTransitionCount;
-									}
-								}
-								
-							} break;
+			case SDL_EVENT_MOUSE_BUTTON_UP: {
+				
+				bool IsDown = (Event.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
+				
+				switch (Event.button.button) {
+					case SDL_BUTTON_LEFT:   ProcessButtonEvent(&FrameInput->MouseButtons[0], IsDown); break;
+					case SDL_BUTTON_MIDDLE: ProcessButtonEvent(&FrameInput->MouseButtons[1], IsDown); break;
+					case SDL_BUTTON_RIGHT:  ProcessButtonEvent(&FrameInput->MouseButtons[2], IsDown); break;
+					
+				} 
+			}
+			
+			break;
 
 			case SDL_EVENT_MOUSE_WHEEL:
 							{
@@ -236,6 +219,20 @@ void SDLProcessPendingMessages(game_input *FrameInput, SDL_Window* Window, bool&
 							} break;
 		}
 	}
+	
+	float WindowMouseX = 0.0f;
+	float WindowMouseY = 0.0f;
+	SDL_GetMouseState(&WindowMouseX, &WindowMouseY);
+
+	// Exact physical pixel coordinates (Top-Left origin, Y-Down)
+	int winW, winH, pixW, pixH;
+	SDL_GetWindowSize(Window, &winW, &winH);
+	SDL_GetWindowSizeInPixels(Window, &pixW, &pixH);
+
+	FrameInput->Mouse.x = (WindowMouseX * ((float)pixW / (float)winW)) / (float)pixW;
+	FrameInput->Mouse.y = (WindowMouseY * ((float)pixH / (float)winH)) / (float)pixH;
+	
+	//SDL_Log("%.1f %.1f", WindowMouseX, WindowMouseY);
 }
 
 void input(game_input* OldInput, game_input* NewInput, SDL_Window* Window, bool& GlobalRunning)
