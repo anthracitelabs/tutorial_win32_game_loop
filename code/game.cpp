@@ -267,7 +267,21 @@ void GameFrame(game_memory* Memory, game_input* Input, UIScrollView* ScrollView)
     	UpdatePlayerAnimation(Hero); // Select Animation (read final entity flags and velocities to pick the clip)
     	UpdateAnimator(&Hero->anim, clips, GameState->dt); // Advance Frame Timer (increment timer by dt and step currentFrame)
 
-		ui_scroll_update(ScrollView, InputResults.mouse_pos, InputResults.mouse_wheel, InputResults.mouse_down, InputResults.mouse_pressed, GameState->dt);
+		if(InputResults.mouse_pressed)
+		{
+			ScrollView->mouse_pressed_pos.x = InputResults.mouse_pos.x;
+			ScrollView->mouse_pressed_pos.y = InputResults.mouse_pos.y;
+			//SDL_Log("Mouse pressed at: %.1f %.1f", InputResults.mouse_pos.x, InputResults.mouse_pos.y);
+		}
+		if(InputResults.mouse_held)
+		{
+			//SDL_Log("Mouse held at: %.1f %.1f", InputResults.mouse_pos.x, InputResults.mouse_pos.y);
+		}
+		if(InputResults.mouse_released)
+		{
+			//SDL_Log("Mouse released at: %.1f %.1f", InputResults.mouse_pos.x, InputResults.mouse_pos.y);
+		}
+		ui_scroll_update(ScrollView, InputResults.mouse_pos, InputResults.mouse_wheel, InputResults.mouse_held, InputResults.mouse_pressed, GameState->dt);
 		
 		/*if(InputResults.mouse_wheel != 0.0f)
 		{
