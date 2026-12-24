@@ -18,7 +18,26 @@ void input_tick(game_input* Input, InputsForTick* Results)
 	
 	Results->jumpPressed = false;
 	Results->jumpHeld = false;
+	
+	Results->mouse_pressed = false;
+	Results->mouse_held = false;
+	Results->mouse_released = false;
 
+	if (WasPressed(Input->MouseButtons[0]))
+	{
+		Results->mouse_pressed = true;
+	}
+
+	if (IsDown(Input->MouseButtons[0]))
+	{
+		Results->mouse_held = true;
+	}
+
+	if (WasReleased(Input->MouseButtons[0]))
+	{
+		Results->mouse_released = true;
+	}
+	
 	for(int ControllerIndex = 0; ControllerIndex < ArrayCount(Input->Controllers); ++ControllerIndex)
 		{
 			game_controller_input *Controller = &Input->Controllers[ControllerIndex];
