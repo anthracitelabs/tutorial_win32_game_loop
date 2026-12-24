@@ -9,6 +9,7 @@ typedef struct {
     float scroll_y;          // Current rendered scroll offset
     float target_scroll_y;   // Target offset for smooth wheel scrolling
     v2 mouse_pos;
+	v2 mouse_pressed_pos;
     // Scrollbar interaction state
     bool dragging_thumb;
     float drag_grab_offset;  // Mouse Y offset inside the thumb when grabbed
