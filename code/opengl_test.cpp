@@ -252,6 +252,14 @@ void gl_renderer_execute(game_memory* Memory, frame_buffer_dimensions* fb_dimens
 							  b = 0.0f;
 						  }
 						  
+						  v2 selected_rect = {(ScrollView->mouse_pressed_pos.x * (float)fb_dimensions->frame_buffer_width) / ui_scale, (ScrollView->mouse_pressed_pos.y * (float)fb_dimensions->frame_buffer_height) / ui_scale};
+						  if(PointInRect(selected_rect, item_rect))
+						  {
+							  r = 0.2f;
+							  g = 0.5f;
+							  b = 0.9f;
+						  }
+						  
 						  float tex_ulx = (cmd->Frame.x / (float)GameState->Image->width); 
 						  float tex_uly = (cmd->Frame.y / (float)GameState->Image->height);
 						  float tex_lrx = ((cmd->Frame.x + cmd->Frame.w) / (float)GameState->Image->width); 
