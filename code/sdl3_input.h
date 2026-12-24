@@ -170,13 +170,13 @@ void SDLProcessPendingMessages(game_input *FrameInput, SDL_Window* Window, bool&
 								2. Sub-frame pointer trails / drawing: When building a painting app or gesture recognizer where every intermediate coordinate between frames matters.
 								*/
 								// event.motion.x, event.motion.y, event.motion.xrel, event.motion.yrel
-								int winW, winH, pixW, pixH;
+								/*int winW, winH, pixW, pixH;
 								SDL_GetWindowSize(Window, &winW, &winH);
 								SDL_GetWindowSizeInPixels(Window, &pixW, &pixH);
 
 								FrameInput->Mouse.x = (Event.motion.x * ((float)pixW / (float)winW)) / (float)pixW;
 								FrameInput->Mouse.y = (Event.motion.y * ((float)pixH / (float)winH)) / (float)pixH;
-
+								*/
 								//SDL_Log("Motion: x=%.1f y=%.1f dx=%.1f dy=%.1f pixW=%.1f pixHy=%.1f winW=%.1f winH=%.1f", Event.motion.x, Event.motion.y, Event.motion.xrel, Event.motion.yrel, (float)pixW, (float)pixH, (float)winW, (float)winH);
 
 							} break;
