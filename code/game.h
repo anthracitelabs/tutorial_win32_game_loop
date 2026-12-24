@@ -82,10 +82,12 @@ struct InputsForTick
 	v2 mouse_pre_pos;
 	bool jumpPressed;
 	bool jumpHeld;
+	
 	float mouse_wheel;
-	v2 click_coord;
-	bool mouse_down;	// TODO: not implemented yet!
-	bool mouse_pressed; // TODO: not implemented yet!
+	
+	bool mouse_held;	
+	bool mouse_pressed;
+	bool mouse_released;
 };
 
 InputsForTick InputResults;
