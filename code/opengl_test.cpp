@@ -38,6 +38,25 @@ void calculate_ortho(float screenWidth, float screenHeight)
 	ortho[15] = 1.0f;
 }
 
+/*
+If your camera stays flat facing -Z at (cam_x, cam_y, cam_z) with vertical fov_y_rad (no pitch/tilt/roll), 
+you don't even need a matrix inverse—perspective scaling at world_z is just basic trigonometry.
+*/
+v2 ScreenToWorld2D_FlatPerspective(float px, float py,
+                                     float vp_x, float vp_y, float vp_w, float vp_h,
+                                     float cam_x, float cam_y, float cam_z,
+                                     float fov_y_rad, float world_z = 0.0f) {
+    float ndc_x = (2.0f * (px - vp_x)) / vp_w - 1.0f;
+    float ndc_y = 1.0f - (2.0f * (py - vp_y)) / vp_h;
+	
+    float dist   = cam_z - world_z; // Distance from camera to the 2D plane
+    float aspect = vp_w / vp_h;
+    float half_h = dist * tanf(fov_y_rad * 0.5f);
+    float half_w = half_h * aspect;
+
+    return { cam_x + ndc_x * half_w, cam_y + ndc_y * half_h };
+}
+
 void gl_renderer_init(game_memory* Memory) 
 {
 	game_state *GameState = (game_state *)Memory->PermanentStorage;
@@ -283,6 +302,24 @@ void gl_renderer_execute(game_memory* Memory, frame_buffer_dimensions* fb_dimens
 
 						  break;
 					     }
+			case CMD_MOUSE_CLICK: {
+						const CmdMouseClick* cmd = (const CmdMouseClick*)payload;
+						
+						v2 click_coord = {(cmd->x * (float)fb_dimensions->frame_buffer_width), (cmd->y * (float)fb_dimensions->frame_buffer_height)};
+							
+						// if the click is on tileset it is a pick, otherwise it is a place tile command
+						// pick command is handled above in DRAW_UI command via ScrollView
+						SDL_Log("clicked at  %.1f, %.1f", click_coord.x, click_coord.y);
+						
+						v2 world_coords = ScreenToWorld2D_FlatPerspective(click_coord.x, click_coord.y,
+                                     0.0f, 0.0f, fb_dimensions->frame_buffer_width, fb_dimensions->frame_buffer_height,
+                                     cmd->camera_x, cmd->camera_y, cmd->camera_z,
+                                     1.04719755f, 0.0f);
+						SDL_Log("camera coord:   %.1f %.1f %.1f", cmd->camera_x, cmd->camera_y, cmd->camera_z);			 
+						SDL_Log("mouse click coord:   %.1f, %.1f", click_coord.x, click_coord.y);
+						SDL_Log("converted world coord:   %.1f, %.1f", world_coords.x, world_coords.y);
+			}
+						break;
 		}
 
 		ptr += header->size;
