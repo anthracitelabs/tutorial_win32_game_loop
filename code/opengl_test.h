@@ -7,7 +7,7 @@
 
 #define VERTEX_COUNT_IN_RECTANGLE	6
 #define MAX_WORLD_RECTANGLE_COUNT	1000
-#define MAX_UI_RECTANGLE_COUNT	1
+#define MAX_UI_RECTANGLE_COUNT	1000
 
 
 
@@ -33,16 +33,6 @@ typedef struct {
     float r, g, b, a;
 } Vertex;
 
-
-/*size_t WorldGraphicsArenaSize()
-{
-	return (MAX_WORLD_RECTANGLE_COUNT * VERTEX_COUNT_IN_RECTANGLE * sizeof(Vertex));
-}
-
-size_t UIGraphicsArenaSize()
-{
-	return (MAX_UI_RECTANGLE_COUNT * VERTEX_COUNT_IN_RECTANGLE * sizeof(Vertex));
-}*/
 
 Vertex* WorldVertices;
 Vertex* UIVertices;
