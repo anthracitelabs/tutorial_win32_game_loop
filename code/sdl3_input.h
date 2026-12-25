@@ -175,8 +175,8 @@ void SDLProcessPendingMessages(game_input *FrameInput, SDL_Window* Window, bool&
 								SDL_GetWindowSizeInPixels(Window, &pixW, &pixH);
 
 								FrameInput->Mouse.x = (Event.motion.x * ((float)pixW / (float)winW)) / (float)pixW;
-								FrameInput->Mouse.y = (Event.motion.y * ((float)pixH / (float)winH)) / (float)pixH;
-								*/
+								FrameInput->Mouse.y = (Event.motion.y * ((float)pixH / (float)winH)) / (float)pixH;*/
+
 								//SDL_Log("Motion: x=%.1f y=%.1f dx=%.1f dy=%.1f pixW=%.1f pixHy=%.1f winW=%.1f winH=%.1f", Event.motion.x, Event.motion.y, Event.motion.xrel, Event.motion.yrel, (float)pixW, (float)pixH, (float)winW, (float)winH);
 
 							} break;
@@ -187,9 +187,17 @@ void SDLProcessPendingMessages(game_input *FrameInput, SDL_Window* Window, bool&
 				bool IsDown = (Event.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
 				
 				switch (Event.button.button) {
-					case SDL_BUTTON_LEFT:   ProcessButtonEvent(&FrameInput->MouseButtons[0], IsDown); break;
-					case SDL_BUTTON_MIDDLE: ProcessButtonEvent(&FrameInput->MouseButtons[1], IsDown); break;
-					case SDL_BUTTON_RIGHT:  ProcessButtonEvent(&FrameInput->MouseButtons[2], IsDown); break;
+					case SDL_BUTTON_LEFT:
+					{
+						ProcessButtonEvent(&FrameInput->MouseButtons[0], IsDown); 
+					}
+					break;
+					case SDL_BUTTON_MIDDLE: 
+						ProcessButtonEvent(&FrameInput->MouseButtons[1], IsDown); 
+					break;
+					case SDL_BUTTON_RIGHT:  
+						ProcessButtonEvent(&FrameInput->MouseButtons[2], IsDown); 
+					break;
 					
 				} 
 			}
@@ -225,15 +233,17 @@ void SDLProcessPendingMessages(game_input *FrameInput, SDL_Window* Window, bool&
 	SDL_GetMouseState(&WindowMouseX, &WindowMouseY);
 
 	// Exact physical pixel coordinates (Top-Left origin, Y-Down)
-	int winW, winH, pixW, pixH;
-	SDL_GetWindowSize(Window, &winW, &winH);
-	SDL_GetWindowSizeInPixels(Window, &pixW, &pixH);
+	int winW = fb_dimensions->window_width;
+	int winH = fb_dimensions->window_height;
+	int pixW = fb_dimensions->frame_buffer_width;
+	int pixH = fb_dimensions->frame_buffer_height;
 
 	FrameInput->Mouse.x = (WindowMouseX * ((float)pixW / (float)winW)) / (float)pixW;
 	FrameInput->Mouse.y = (WindowMouseY * ((float)pixH / (float)winH)) / (float)pixH;
 	
 	//SDL_Log("%.1f %.1f", WindowMouseX, WindowMouseY);
 }
+
 
 void input(game_input* OldInput, game_input* NewInput, SDL_Window* Window, bool& GlobalRunning)
 {
