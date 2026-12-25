@@ -103,7 +103,8 @@ typedef enum {
 	CMD_CLEAR = 1,
 	CMD_DRAW_RECTANGLE, 
 	CMD_DRAW_UI, 
-	CMD_CAMERA
+	CMD_CAMERA,
+	CMD_MOUSE_CLICK
 } CmdType;
 
 typedef struct {
@@ -131,6 +132,11 @@ typedef struct {
 typedef struct {
     float x, y, z;
 } CmdCamera;
+
+typedef struct {
+    float x, y;
+	float camera_x, camera_y, camera_z;
+} CmdMouseClick;
 
 
 void ResetArena(memory_arena *Arena) {
@@ -219,7 +225,6 @@ struct game_input	// ALL CONTROLLERS STORED IN A STRUCT
 	
 	v2 Mouse;
 	game_button_state MouseButtons[3];
-	v2 MouseLeftClickCoord;
 	float MouseWheel;
 };
 
