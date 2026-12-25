@@ -339,15 +339,14 @@ void build_render_frame(game_memory* Memory, float alpha, float elapsedTime)
 		// interpolate Hero position
 		float x = Hero->box.center.x * alpha + Hero->pre_pos.x * (1.0f - alpha);
 		float y = Hero->box.center.y * alpha + Hero->pre_pos.y * (1.0f - alpha);
-		//int roundedX = RoundReal32ToInt32(x);
-		//int roundedY = RoundReal32ToInt32(y);
-		//SDL_Log("Hero: x=%.1f y=%.1f", x, y);
+		
 		CmdDrawRectangle* rect1 = CMD_PUSH(&GameState->CommandBufferArena, CMD_DRAW_RECTANGLE, CmdDrawRectangle);
-		*rect1 = { x - Hero->box.halfW, (ROW_TILE_COUNT * TILE_WIDTH) - (y + Hero->box.halfH), 
+		*rect1 = { x - Hero->box.halfW, (ROW_TILE_COUNT * TILE_WIDTH) - (y + Hero->box.halfH), 	// TODO: fix the upside down Tile coordinates! (this is all because of Tileset array layout)
 					Hero->box.halfW * 2.0f, Hero->box.halfH * 2.0f, 
 					IndustrialTileset[clips[Hero->anim.currentClipID].startFrame + Hero->anim.currentFrame], 
 					Hero->faceRight,
 					Hero->r, Hero->g, Hero->b, 1.0f };
+					
 		
 		////////////////////////////////////////
 		// FINALLY UI ELEMENTS
@@ -375,6 +374,14 @@ void build_render_frame(game_memory* Memory, float alpha, float elapsedTime)
 				tile_x = 0.0f;
 				max_height = 0.0f;
 			}
+		}
+		
+		if(InputResults.mouse_pressed)
+		{ 
+			InputResults.mouse_pressed = false; // TODO : this is a hack!!
+			
+			CmdMouseClick* mouse_click = CMD_PUSH(&GameState->CommandBufferArena, CMD_MOUSE_CLICK, CmdMouseClick);
+			*mouse_click = { InputResults.mouse_pos.x, InputResults.mouse_pos.y, camera_x, camera_y, 30.0f };
 		}
 		
 		//SDL_Log("Command Buffer Arena pushed to offset %d\n", GameState->CommandBufferArena.Offset);
